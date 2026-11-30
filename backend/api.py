@@ -22,6 +22,8 @@ from functools import lru_cache
 
 from tokenizer import extract_vocabulary
 from dictionary import get_definitions, get_word_info
+from dictionary import search_dictionary
+from dictionary import search_kanji, search_partial_words
 
 
 app = FastAPI(title="JimaQuiz API")
@@ -85,6 +87,48 @@ def get_words():
 
 
     return due_words
+
+@app.get("/api/dictionary")
+def dictionary_search(
+    q: str,
+    page: int = 1,
+    page_size: int = 15,
+    romaji: str = ""
+):
+    page_size = max(1, min(page_size, 100))
+
+    words = search_dictionary(
+        romaji or q,
+        limit=None
+    )
+
+    if romaji:
+        words += search_dictionary(q, limit=None)
+
+    unique_words = {}
+
+    for entry in words:
+        if entry["id"] not in unique_words:
+            unique_words[entry["id"]] = entry
+
+    words = list(unique_words.values())
+
+    total = len(words)
+    total_pages = max(1, (total + page_size - 1) // page_size)
+
+    page = max(1, min(page, total_pages))
+    start = (page - 1) * page_size
+
+    return {
+        "words": words[start:start + page_size],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+        "partial_matches": search_partial_words(q) if not words else [],
+        "kanji": search_kanji(q)
+    }
+
 
 @app.get("/api/dashboard")
 def get_dashboard():

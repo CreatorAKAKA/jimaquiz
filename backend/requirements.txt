@@ -10,3 +10,4 @@ python-multipart==0.0.33
 sudachidict-core==20261015
 SudachiPy==0.7.0
 uvicorn==0.54.0
+wordfreq==3.1.1

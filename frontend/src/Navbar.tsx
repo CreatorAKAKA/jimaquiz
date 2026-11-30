@@ -15,6 +15,7 @@ export default function Navbar({
     { label: 'Dashboard', path: '/' },
     { label: 'Create', path: '/create' },
     { label: 'Review', path: '/review' },
+    { label: 'Dictionary', path: '/dictionary' },
     { label: 'Collections', path: '/collections' },
     { label: 'Strokle', path: '/strokle' }
   ]

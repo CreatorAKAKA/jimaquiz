@@ -7,6 +7,7 @@ import CreatePage from './CreatePage'
 import Strokle from './strokle/src/Strokle'
 import Navbar from './Navbar'
 import Dashboard from './Dashboard'
+import Dictionary from './Dictionary'
 
 type Vocabulary = {
   word: string
@@ -215,6 +216,10 @@ async function rateCard(rating: string) {
 }
 
 function renderPage() {
+
+  if (pathname === '/dictionary') {
+    return <Dictionary />
+  }
 
   if (pathname === '/') {
     return (
