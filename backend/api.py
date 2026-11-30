@@ -8,6 +8,7 @@ from database import DB_PATH, save_set_image, load_set_image
 from database import save_flashcard, add_word_to_set
 from database import init_db, load_flashcards, rate_word, load_word_review, load_groups, load_set_words, load_set_progress
 from database import create_group, create_set, check_vocabulary_status
+from database import load_dashboard_stats
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from datetime import datetime, timezone
 from pydantic import BaseModel
@@ -85,7 +86,9 @@ def get_words():
 
     return due_words
 
-
+@app.get("/api/dashboard")
+def get_dashboard():
+    return load_dashboard_stats()
 
 class RatingRequest(BaseModel):
     word: str

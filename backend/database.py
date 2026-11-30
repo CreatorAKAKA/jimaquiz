@@ -577,6 +577,86 @@ def load_set_progress(set_id):
         "new": new,
     }
 
+def load_dashboard_stats():
+    now = datetime.now(timezone.utc)
+
+    mastered = 0
+    learning = 0
+    new = 0
+    due = 0
+    today = now.astimezone().date()
+
+    forecast = {
+        (today + timedelta(days=i)).isoformat(): 0
+        for i in range(7)
+    }
+
+    with sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute("""
+            SELECT wr.due_at, wr.last_reviewed_at, wr.state
+            FROM words AS w
+            LEFT JOIN word_reviews AS wr
+                ON w.id = wr.word_id
+        """).fetchall()
+
+        total_groups = conn.execute(
+            "SELECT COUNT(*) FROM collection_groups"
+        ).fetchone()[0]
+
+        total_sets = conn.execute(
+            "SELECT COUNT(*) FROM collection_sets"
+        ).fetchone()[0]
+
+    for due_at, last_reviewed_at, state in rows:
+        due_date = (
+            datetime.fromisoformat(due_at)
+            if due_at else None
+        )
+
+        if due_date is None or due_date <= now:
+            due += 1
+
+        if due_date is None:
+            review_day = today
+        else:
+            review_day = max(
+                today,
+                due_date.astimezone().date()
+            )
+
+        day_key = review_day.isoformat()
+
+        if day_key in forecast:
+            forecast[day_key] += 1
+
+        if last_reviewed_at is None:
+            new += 1
+        elif state == "review" and due_date and (
+            due_date - now
+        ) >= timedelta(days=30):
+            mastered += 1
+        else:
+            learning += 1
+
+    return {
+        "total_words": len(rows),
+        "due_words": due,
+        "mastery": {
+            "mastered": mastered,
+            "learning": learning,
+            "new": new
+        },
+        "total_groups": total_groups,
+        "total_sets": total_sets,
+        "forecast": [
+            {
+                "date": day,
+                "count": count
+            }
+            for day, count in forecast.items()
+        ]
+    }
+
 def load_word_review(word):
     """Load SRS progress for a vocabulary word."""
     with sqlite3.connect(DB_PATH) as conn:

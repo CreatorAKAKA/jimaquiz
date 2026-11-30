@@ -5,6 +5,8 @@ import './App.css'
 import Collections from './Collections'
 import CreatePage from './CreatePage'
 import Strokle from './strokle/src/Strokle'
+import Navbar from './Navbar'
+import Dashboard from './Dashboard'
 
 type Vocabulary = {
   word: string
@@ -211,16 +213,21 @@ async function rateCard(rating: string) {
   setFlipped(false)
   setReadingInput('')
 }
+
+function renderPage() {
+
+  if (pathname === '/') {
+    return (
+      <Dashboard
+        navigate={navigate}
+        onReview={returnToReview}
+      />
+    )
+  }
   
   if (pathname === '/strokle') {
     return (
       <main>
-        <nav className="app-navigation">
-          <button onClick={() => navigate('/create')}>Create</button>
-          <button onClick={returnToReview}>Review</button>
-          <button onClick={() => navigate('/collections')}>Collections</button>
-          <button onClick={() => navigate('/strokle')}>Strokle</button>
-        </nav>
 
         <Strokle />
       </main>
@@ -231,12 +238,7 @@ async function rateCard(rating: string) {
   if (pathname === '/create') {
     return (
       <main>
-        <nav className="app-navigation">
-          <button onClick={() => navigate('/create')}>Create</button>
-          <button onClick={returnToReview}>Review</button>
-          <button onClick={() => navigate('/collections')}>Collections</button>
-          <button onClick={() => navigate('/strokle')}>Strokle</button>
-        </nav>
+
 
         <CreatePage />
       </main>
@@ -269,13 +271,7 @@ async function rateCard(rating: string) {
   if (vocabulary.length === 0 || studyQueue.length === 0) {
     return (
       <main> 
-        <nav className="app-navigation">
-          <button onClick={() => navigate('/create')}>Create</button>
-          <button onClick={returnToReview}>Review</button>
 
-          <button onClick={() => navigate('/collections')}>Collections</button>
-          <button onClick={() => navigate('/strokle')}>Strokle</button>
-        </nav>
         <h1>ジマクイズ 🌸</h1>
         <p>Learn Japanese through the stories you love.</p>
 
@@ -299,13 +295,7 @@ async function rateCard(rating: string) {
 
   return (
     <main> 
-      <nav className="app-navigation">
-        <button onClick={() => navigate('/create')}>Create</button>
-        <button onClick={returnToReview}>Review</button>
 
-        <button onClick={() => navigate('/collections')}>Collections</button>
-        <button onClick={() => navigate('/strokle')}>Strokle</button>
-      </nav>
 
       <h1>ジマクイズ 🌸</h1>
       <p>Learn Japanese through the stories you love.</p>
@@ -440,6 +430,21 @@ async function rateCard(rating: string) {
         )}
       </div>
     </main>
+  )
+  }
+
+  return (
+    <>
+      <Navbar
+        pathname={pathname}
+        navigate={navigate}
+        onReview={returnToReview}
+      />
+
+      <div className="app-content">
+        {renderPage()}
+      </div>
+    </>
   )
 }
 

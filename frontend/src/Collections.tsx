@@ -131,16 +131,6 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
 
   return (
     <div className="collections-page">
-        <nav className="app-navigation">
-        <button onClick={() => navigate('/create')}>Create</button>
-        <button onClick={() => navigate('/review')}>
-            Review
-        </button>
-        <button onClick={() => navigate('/collections')}>
-            Collections
-        </button>
-        <button onClick={() => navigate('/strokle')}>Strokle</button>
-        </nav>
 
         <h2>My Collections</h2>
       <p className="collections-subtitle">

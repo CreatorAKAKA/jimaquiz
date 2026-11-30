@@ -1,0 +1,135 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px;
+  background: rgba(28, 24, 33, 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #493547;
+  box-sizing: border-box;
+  width: 100%;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.navbar .navbar-logo {
+  font-size: 26px;
+  font-weight: 700;
+  color: #f9a8d4;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.navbar-links button {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 12px 4px;
+  color: #b8a3b4;
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.navbar-links button:hover {
+  color: #f9a8d4;
+}
+
+.navbar-links button.active {
+  color: #f9a8d4;
+  box-shadow: 0 2px 0 #f9a8d4;
+}
+
+/* Compact dashboard layout */
+.dashboard {
+  max-width: 1400px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.dashboard > h1 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.dashboard-panel {
+  margin-bottom: 0;
+  padding: 24px;
+  min-width: 0;
+}
+
+/* Study tasks and collections span both columns */
+.dashboard-panel:nth-of-type(n+3) {
+  grid-column: 1 / -1;
+}
+
+/* Compact mastery chart */
+.mastery-layout {
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+}
+
+.mastery-chart {
+  width: 200px;
+}
+
+.mastery-details {
+  max-width: none;
+}
+
+.mastery-row {
+  padding: 10px 0;
+}
+
+.mastery-row strong {
+  font-size: 20px;
+}
+
+/* Compact forecast */
+.forecast-chart {
+  gap: 10px;
+  padding: 16px 0;
+}
+
+.forecast-track {
+  height: 180px;
+}
+
+.forecast-summary {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Horizontal study tasks */
+.dashboard-tasks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dashboard-tasks button {
+  padding: 16px;
+  gap: 12px;
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-tasks {
+    grid-template-columns: 1fr;
+  }
+}
