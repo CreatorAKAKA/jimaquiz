@@ -23,7 +23,7 @@ from functools import lru_cache
 from tokenizer import extract_vocabulary
 from dictionary import get_definitions, get_word_info
 from dictionary import search_dictionary
-from dictionary import search_kanji, search_partial_words
+from dictionary import search_kanji, search_partial_words, search_morphological_words, analyze_conjugation, build_conjugation_chain, build_conjugation_steps
 
 
 app = FastAPI(title="JimaQuiz API")
@@ -119,14 +119,37 @@ def dictionary_search(
     page = max(1, min(page, total_pages))
     start = (page - 1) * page_size
 
+    morphological_matches = (
+        search_morphological_words(q)
+        if not words and not q.isascii()
+        else []
+    )
+
     return {
         "words": words[start:start + page_size],
         "total": total,
         "page": page,
         "page_size": page_size,
         "total_pages": total_pages,
-        "partial_matches": search_partial_words(q) if not words else [],
-        "kanji": search_kanji(q)
+        "partial_matches": (
+            search_partial_words(q)
+            if not words and not morphological_matches
+            else []
+        ),
+        "kanji": search_kanji(q),
+        "morphological_matches": morphological_matches,
+        "conjugation_labels": (
+            analyze_conjugation(q)
+            if morphological_matches else []
+        ),
+        "conjugation_chain": (
+            build_conjugation_chain(q)
+            if morphological_matches else []
+        ),
+         "conjugation_steps": (
+            build_conjugation_steps(q)
+            if morphological_matches else []
+        ),
     }
 
 

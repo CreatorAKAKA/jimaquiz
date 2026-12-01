@@ -32,6 +32,11 @@ type KanjiEntry = {
   radical: string | null
 }
 
+type ConjugationStep = {
+  form: string
+  label: string | null
+}
+
 type DictionaryResponse = {
   words: DictionaryEntry[]
   partial_matches: DictionaryEntry[]
@@ -40,6 +45,10 @@ type DictionaryResponse = {
   page: number
   page_size: number
   total_pages: number
+  morphological_matches: DictionaryEntry[]
+  conjugation_labels: string[]
+  conjugation_chain: string[]
+  conjugation_steps: ConjugationStep[]
 }
 
 export default function Dictionary() {
@@ -55,6 +64,9 @@ export default function Dictionary() {
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [submittedQuery, setSubmittedQuery] = useState('')
+  const [morphologicalMatches, setMorphologicalMatches] = useState<DictionaryEntry[]>([])
+  const [conjugationLabels, setConjugationLabels] = useState<string[]>([])
+  const [conjugationSteps, setConjugationSteps] = useState<ConjugationStep[]>([])
 
   function toggleEntry(id: number) {
     setExpandedEntries(previous =>
@@ -103,6 +115,9 @@ export default function Dictionary() {
   
       setResults(data.words)
       setPartialMatches(data.partial_matches)
+      setMorphologicalMatches(data.morphological_matches)
+      setConjugationLabels(data.conjugation_labels)
+      setConjugationSteps(data.conjugation_steps)
       setKanjiResults(data.kanji)
   
       setPage(data.page)
@@ -268,18 +283,61 @@ export default function Dictionary() {
 
       {searched && (
         <>
-            <div className="dictionary-section-header">
-              <h2>Vocabulary</h2>
-                {renderPagination()}
-              </div>
+            {results.length > 0 && (
+              <>
+                <div className="dictionary-section-header">
+                  <h2>Vocabulary</h2>
+                  {renderPagination()}
+                </div>
 
-                {results.length > 0
-                  ? renderEntries(results)
-                  : <p>No matching vocabulary found.</p>
-                }
+                {renderEntries(results)}
+                {renderPagination(true)}
+              </>
+            )}
 
-            {renderPagination(true)}
+            {results.length === 0 &&
+              morphologicalMatches.length === 0 &&
+              partialMatches.length === 0 && (
+                <p>No matching vocabulary found.</p>
+              )}
+            {morphologicalMatches.length > 0 && (
+              <>
+                <h2>
+                  {conjugationLabels.length > 0
+                    ? 'Conjugated words'
+                    : 'Word breakdown'}
+                </h2>
+                {conjugationLabels.length > 0 && (
+                  <div className="dictionary-conjugation">
+                    <div className="dictionary-conjugation-chain">
+                      {conjugationSteps.map((step, index) => (
+                        <div
+                          className="dictionary-conjugation-step"
+                          key={index}
+                        >
+                          {index > 0 && (
+                            <div className="dictionary-conjugation-transition">
+                              <span>{step.label}</span>
+                              <strong>⟶</strong>
+                            </div>
+                          )}
 
+                          <button
+                            onClick={() => {
+                              setQuery(step.form)
+                              search(1, step.form)
+                            }}
+                          >
+                            {step.form}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {renderEntries(morphologicalMatches)}
+              </>
+            )}
             {partialMatches.length > 0 && (
             <>
                 <h2>Partial matches</h2>
