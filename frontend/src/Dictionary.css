@@ -339,3 +339,90 @@
   gap: 10px;
   row-gap: 16px;
 }
+
+.dictionary-kanji-character .strokle-glyph {
+  width: 85%;
+  height: 85%;
+}
+
+.dictionary-kanji-character .strokle-glyph path {
+  stroke: #f9a8d4;
+  stroke-width: 4;
+}
+
+.dictionary-kanji-character .strokle-guide {
+  display: none;
+}
+
+.dictionary-kanji-character .strokle-glyph-fallback {
+  color: #f9a8d4;
+  font-size: 64px;
+}
+
+.dictionary-kanji-reading {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.dictionary-reading-label {
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+.dictionary-okurigana {
+  opacity: 0.35;
+  font-weight: 400;
+}
+
+.dictionary-kanji-reading strong {
+  color: #f9a8d4;
+}
+
+.dictionary-kanji-info > strong {
+  color: #f9a8d4;
+}
+
+.dictionary-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 5px 0;
+}
+
+.dictionary-tag {
+  background: rgba(249, 168, 212, 0.08);
+  border: 1px solid rgba(249, 168, 212, 0.18);
+  color: #d6a3c1;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.dictionary-sense-details {
+  color: #bca5b5;
+  font-size: 12px;
+  line-height: 1.8;
+  margin-top: 5px;
+}
+
+.dictionary-sense-details button {
+  background: none;
+  border: none;
+  color: #f9a8d4;
+  font-size: inherit;
+  padding: 0 6px 0 0;
+  cursor: pointer;
+}
+
+.dictionary-sense-details button:hover {
+  text-decoration: underline;
+}
+
+.dictionary-sense-highlighted {
+    background: rgba(249, 168, 212, 0.06);
+    outline: 1px solid rgba(249, 168, 212, 0.35);
+    outline-offset: 6px;
+    border-radius: 5px;
+}

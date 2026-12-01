@@ -112,10 +112,69 @@ def search_english_entries(query, jam):
 
     return entries
 
-def search_dictionary(query, limit=30, exact=False):
+def get_reverse_xrefs(entry_id):
+    jam = Jamdict()
+
+    with sqlite3.connect(INDEX_PATH) as db:
+        rows = db.execute("""
+            SELECT DISTINCT source_id, source_sense, target_sense
+            FROM reverse_xrefs
+            WHERE target_id = ?
+            ORDER BY target_sense, source_id, source_sense
+        """, (entry_id,)).fetchall()
+
+    references = []
+
+    for source_id, source_sense, target_sense in rows:
+        entry = jam.get_entry(source_id)
+
+        if not entry:
+            continue
+
+        usually_kana = any(
+            "word usually written using kana alone" in sense.misc
+            for sense in entry.senses[:1]
+        )
+
+        if entry.kanji_forms and not usually_kana:
+            word = entry.kanji_forms[0].text
+        elif entry.kana_forms:
+            word = entry.kana_forms[0].text
+        else:
+            continue
+
+        references.append({
+            "id": source_id,
+            "word": word,
+            "source_sense": source_sense,
+            "target_sense": target_sense,
+        })
+
+    return references
+
+def get_forward_xrefs(entry_id):
+    with sqlite3.connect(INDEX_PATH) as db:
+        rows = db.execute("""
+            SELECT source_sense, reference,
+                   target_id, target_sense
+            FROM reverse_xrefs
+            WHERE source_id = ?
+        """, (entry_id,)).fetchall()
+
+    return [
+        {
+            "source_sense": source_sense,
+            "reference": reference,
+            "target_id": target_id,
+            "target_sense": target_sense,
+        }
+        for source_sense, reference, target_id, target_sense in rows
+    ]
+
+def search_dictionary(query="", limit=30, exact=False, entry_id=None):
     query = query.strip()
 
-    if not query:
+    if not query and entry_id is None:
         return []
 
     jam = Jamdict()
@@ -123,8 +182,13 @@ def search_dictionary(query, limit=30, exact=False):
         char.isalpha() for char in query
     )
 
-    if is_english and not exact:
+    if entry_id is not None:
+        entry = jam.get_entry(entry_id)
+        raw_entries = [entry] if entry else []
+
+    elif is_english and not exact:
         raw_entries = search_english_entries(query, jam)
+
     else:
         result = jam.lookup(
             query if exact else f"%{query}%",
@@ -179,7 +243,13 @@ def search_dictionary(query, limit=30, exact=False):
                 "meanings": [g.text for g in sense.gloss],
                 "parts_of_speech": [
                     format_pos(pos) for pos in sense.pos
-                ]
+                ],
+                "xref": sense.xref,
+                "antonyms": sense.antonym,
+                "misc": sense.misc,
+                "fields": sense.field,
+                "dialects": sense.dialect,
+                "info": sense.info,
             })
 
         forms = entry.kanji_forms + entry.kana_forms
@@ -294,7 +364,13 @@ def search_dictionary(query, limit=30, exact=False):
 
     entries.sort(key=rank, reverse=True)
 
-    return entries if limit is None else entries[:limit]
+    results = entries if limit is None else entries[:limit]
+
+    for entry in results:
+        entry["reverse_xrefs"] = get_reverse_xrefs(entry["id"])
+        entry["forward_xrefs"] = get_forward_xrefs(entry["id"])
+
+    return results
 
 def search_kanji(query):
     jam = Jamdict()
@@ -707,18 +783,52 @@ def search_morphological_words(query):
         ):
             continue
         if token.part_of_speech()[0] not in (
-            "名詞", "動詞", "形容詞", "形状詞"
+            "名詞", "動詞", "形容詞", "形状詞",
+            "副詞", "代名詞", "連体詞", "感動詞",
+            "接続詞"
         ):
             continue
 
         word = token.dictionary_form()
 
-        for entry in search_dictionary(word, limit=3, exact=True):
+        pos_mapping = {
+            "副詞": ("Adverb", "To-adverb"),
+            "代名詞": ("pronoun",),
+            "連体詞": ("pre-noun adjectival (rentaishi)",),
+            "感動詞": ("interjection (kandoushi)",),
+            "接続詞": ("conjunction",),
+        }
+
+        expected_pos = pos_mapping.get(
+            token.part_of_speech()[0]
+        )
+
+        for entry in search_dictionary(word, limit=None, exact=True):
+            token_reading = token.reading_form()
+
+            if (
+                token.surface() == word
+                and token_reading
+                and not token.is_oov()
+                and not any(
+                    hiragana_to_katakana(reading) == token_reading
+                    for reading in entry["readings"]
+                )
+            ):
+                continue
+
+            if expected_pos and not any(
+                pos in expected_pos
+                for sense in entry["senses"]
+                for pos in sense["parts_of_speech"]
+            ):
+                continue
             if entry["id"] in seen:
                 continue
 
             seen.add(entry["id"])
             results.append(entry)
+
 
     for form in build_conjugation_chain(query)[:-1]:
         for entry in search_dictionary(

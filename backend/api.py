@@ -90,12 +90,30 @@ def get_words():
 
 @app.get("/api/dictionary")
 def dictionary_search(
-    q: str,
+    q: str = "",
     page: int = 1,
     page_size: int = 15,
-    romaji: str = ""
+    romaji: str = "",
+    entry_id: int | None = None
 ):
     page_size = max(1, min(page_size, 100))
+
+    if entry_id is not None:
+        words = search_dictionary(entry_id=entry_id)
+
+        return {
+            "words": words,
+            "total": len(words),
+            "page": 1,
+            "page_size": page_size,
+            "total_pages": 1,
+            "partial_matches": [],
+            "kanji": search_kanji(words[0]["word"]) if words else [],
+            "morphological_matches": [],
+            "conjugation_labels": [],
+            "conjugation_chain": [],
+            "conjugation_steps": [],
+        }
 
     words = search_dictionary(
         romaji or q,
@@ -119,11 +137,25 @@ def dictionary_search(
     page = max(1, min(page, total_pages))
     start = (page - 1) * page_size
 
+    has_exact_match = any(
+        q in entry["spellings"] + entry["readings"]
+        for entry in words
+    )
+
     morphological_matches = (
         search_morphological_words(q)
-        if not words and not q.isascii()
+        if not has_exact_match and not q.isascii()
         else []
     )
+
+    dictionary_ids = {
+        entry["id"] for entry in words
+    }
+
+    morphological_matches = [
+        entry for entry in morphological_matches
+        if entry["id"] not in dictionary_ids
+    ]
 
     return {
         "words": words[start:start + page_size],

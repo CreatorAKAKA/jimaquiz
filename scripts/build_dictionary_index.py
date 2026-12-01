@@ -40,6 +40,111 @@ target.executemany("""
     VALUES (?, ?)
 """, rows)
 
+
+# Build cross-reference index
+
+target.execute("DROP TABLE IF EXISTS reverse_xrefs")
+
+target.execute("""
+    CREATE TABLE reverse_xrefs (
+        target_id INTEGER NOT NULL,
+        target_sense INTEGER,
+        source_id INTEGER NOT NULL,
+        source_sense_id INTEGER NOT NULL,
+        source_sense INTEGER NOT NULL,
+        reference TEXT NOT NULL,
+        UNIQUE(target_id, source_sense_id, reference)
+    )
+""")
+
+# Map written forms and readings to entry IDs
+forms = {}
+
+for entry_id, text in source.execute("""
+    SELECT idseq, text FROM Kanji
+    UNION
+    SELECT idseq, text FROM Kana
+"""):
+    forms.setdefault(text, set()).add(entry_id)
+
+# Map internal sense IDs to numbered definitions
+sense_numbers = {}
+sense_counts = {}
+
+for sense_id, entry_id in source.execute("""
+    SELECT ID, idseq
+    FROM Sense
+    ORDER BY idseq, ID
+"""):
+    sense_counts[entry_id] = sense_counts.get(entry_id, 0) + 1
+    sense_numbers[sense_id] = sense_counts[entry_id]
+
+reverse_rows = []
+ambiguous = 0
+unresolved = 0
+
+for source_id, sense_id, reference in source.execute("""
+    SELECT Sense.idseq, Sense.ID, xref.text
+    FROM xref
+    JOIN Sense ON Sense.ID = xref.sid
+"""):
+    parts = reference.split("・")
+    target_sense = None
+
+    if len(parts) > 1 and parts[-1].isdigit():
+        target_sense = int(parts.pop())
+
+    candidates = forms.get("・".join(parts), set())
+
+    if not candidates and len(parts) == 2:
+        candidates = (
+            forms.get(parts[0], set())
+            & forms.get(parts[1], set())
+        )
+
+    if not candidates:
+        unresolved += 1
+        continue
+
+    if len(candidates) > 1:
+        ambiguous += 1
+        continue
+
+    target_id = next(iter(candidates))
+
+    if target_sense is not None:
+        if not 1 <= target_sense <= sense_counts[target_id]:
+            unresolved += 1
+            continue
+
+    reverse_rows.append((
+        target_id,
+        target_sense,
+        source_id,
+        sense_id,
+        sense_numbers[sense_id],
+        reference,
+    ))
+
+target.executemany("""
+    INSERT OR IGNORE INTO reverse_xrefs
+    VALUES (?, ?, ?, ?, ?, ?)
+""", reverse_rows)
+
+target.execute("""
+    CREATE INDEX reverse_xrefs_target_idx
+    ON reverse_xrefs(target_id)
+""")
+
+target.execute("""
+    CREATE INDEX reverse_xrefs_source_idx
+    ON reverse_xrefs(source_id, source_sense)
+""")
+
+print(f"Indexed {len(reverse_rows):,} cross-references")
+print(f"Skipped {ambiguous:,} ambiguous references")
+print(f"Skipped {unresolved:,} unresolved references")
+
 target.commit()
 
 count = target.execute("""
