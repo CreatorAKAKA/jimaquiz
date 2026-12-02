@@ -24,6 +24,7 @@ from tokenizer import extract_vocabulary
 from dictionary import get_definitions, get_word_info
 from dictionary import search_dictionary
 from dictionary import search_kanji, search_partial_words, search_morphological_words, analyze_conjugation, build_conjugation_chain, build_conjugation_steps
+from dictionary import INDEX_PATH, get_jlpt_levels, get_word_usefulness
 
 
 app = FastAPI(title="JimaQuiz API")
@@ -285,10 +286,22 @@ def get_set_vocabulary(set_id: int):
 
     words = load_set_words(set_id)
 
-    for word in words:
-        review = load_word_review(word["word"])
-        word["due_at"] = review["due_at"] if review else None
-        word["review_state"] = review["state"] if review else "new"
+    with sqlite3.connect(INDEX_PATH) as db:
+        for word in words:
+            review = load_word_review(word["word"])
+
+            word["due_at"] = review["due_at"] if review else None
+            word["review_state"] = review["state"] if review else "new"
+
+            entry_id = word["entry_id"]
+
+            word["jlpt_levels"] = (
+                get_jlpt_levels(entry_id, db)
+                if entry_id is not None
+                else []
+            )
+
+            word["usefulness"] = get_word_usefulness(word["word"])
 
     return words
 

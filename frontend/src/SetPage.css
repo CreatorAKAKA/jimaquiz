@@ -691,3 +691,11 @@
   background: transparent;
   font-weight: 700;
 }
+
+.set-word-link {
+    cursor: pointer;
+}
+
+.set-word-link:hover {
+    color: #f9a8d4;
+}

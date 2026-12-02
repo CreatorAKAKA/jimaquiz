@@ -4,6 +4,10 @@ import json
 import hashlib
 from datetime import datetime, timedelta, timezone
 from fsrs import Scheduler, Card, Rating, ReviewLog
+if __package__:
+    from .dictionary import resolve_entry_id
+else:
+    from dictionary import resolve_entry_id
 
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "jimaquiz.db"
@@ -19,6 +23,22 @@ def init_db():
                 reading TEXT NOT NULL,
                 meanings TEXT NOT NULL DEFAULT '[]'
             )
+        """)
+        word_columns = {
+            row[1]
+            for row in conn.execute(
+                "PRAGMA table_info(words)"
+            ).fetchall()
+        }
+
+        if "entry_id" not in word_columns:
+            conn.execute(
+                "ALTER TABLE words ADD COLUMN entry_id INTEGER"
+            )
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_words_entry_id
+            ON words(entry_id)
         """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS screenshots (
@@ -136,19 +156,43 @@ def init_db():
 
 def save_word(word, reading, meanings):
     with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            INSERT OR IGNORE INTO words (word, reading, meanings)
-            VALUES (?, ?, ?)
-            """,
-            (word, reading, json.dumps(meanings, ensure_ascii=False))
-        )
+        existing = conn.execute("""
+            SELECT id, reading, entry_id
+            FROM words
+            WHERE word = ?
+        """, (word,)).fetchone()
 
-        cursor = conn.execute(
-            "SELECT id FROM words WHERE word = ?",
-            (word,)
-        )
-        return cursor.fetchone()[0]
+        if existing:
+            word_id, stored_reading, entry_id = existing
+
+            if entry_id is None:
+                resolved_id = resolve_entry_id(
+                    word, stored_reading
+                )
+
+                if resolved_id is not None:
+                    conn.execute("""
+                        UPDATE words
+                        SET entry_id = ?
+                        WHERE id = ?
+                    """, (resolved_id, word_id))
+
+            return word_id
+
+        entry_id = resolve_entry_id(word, reading)
+
+        cursor = conn.execute("""
+            INSERT INTO words
+                (word, reading, meanings, entry_id)
+            VALUES (?, ?, ?, ?)
+        """, (
+            word,
+            reading,
+            json.dumps(meanings, ensure_ascii=False),
+            entry_id
+        ))
+
+        return cursor.lastrowid
         
 
 def save_screenshot(image_bytes):
@@ -454,6 +498,7 @@ def load_set_words(set_id):
                 words.word,
                 words.reading,
                 words.meanings,
+                words.entry_id,
                 set_words.added_at
             FROM set_words
             JOIN words ON set_words.word_id = words.id
@@ -465,7 +510,7 @@ def load_set_words(set_id):
 
     result = []
 
-    for word, reading, meanings, added_at in rows:
+    for word, reading, meanings, entry_id, added_at in rows:
         contexts = [
             {
                 "screenshot_id": context["screenshot_id"],
@@ -478,6 +523,7 @@ def load_set_words(set_id):
         result.append({
             "word": word,
             "reading": reading,
+            "entry_id": entry_id,
             "meanings": json.loads(meanings),
             "added_at": added_at,
             "contexts": contexts,

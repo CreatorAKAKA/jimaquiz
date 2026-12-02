@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import './Dictionary.css'
 import { toHiragana, isKana } from 'wanakana'
 import KanjiGlyph from './strokle/src/KanjiGlyph'
+import VocabularyBadges from './VocabularyBadges'
 
 type DictionarySense = {
   meanings: string[]
@@ -190,7 +191,11 @@ function renderExample(
   })
 }
 
-export default function Dictionary() {
+type DictionaryProps = {
+  navigate: (path: string) => void
+}
+
+export default function Dictionary({ navigate }: DictionaryProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<DictionaryEntry[]>([])
   const [partialMatches, setPartialMatches] = useState<DictionaryEntry[]>([])
@@ -251,9 +256,37 @@ export default function Dictionary() {
     requestedPage = 1,
     text = query.trim(),
     entryId?: number,
-    senseNumber?: number | null
+    senseNumber?: number | null,
+    restoreFromUrl = false
   ) {
     if (!text || loading) return
+
+    if (!restoreFromUrl) {
+      const params = new URLSearchParams({
+        q: text
+      })
+
+      if (entryId != null) {
+        params.set('entry_id', String(entryId))
+      }
+
+      if (senseNumber != null) {
+        params.set('sense', String(senseNumber))
+      }
+
+      if (requestedPage > 1) {
+        params.set('page', String(requestedPage))
+      }
+
+      const destination = `/dictionary?${params}`
+      const current =
+        window.location.pathname + window.location.search
+
+      if (destination !== current) {
+        navigate(destination)
+        return
+      }
+    }
   
     setLoading(true)
     setError('')
@@ -325,6 +358,27 @@ export default function Dictionary() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+
+    const text = params.get('q') ?? ''
+    const entryId = params.get('entry_id')
+    const sense = params.get('sense')
+    const requestedPage = Number(params.get('page') ?? 1)
+
+    if (!text) return
+
+    setQuery(text)
+
+    search(
+      requestedPage,
+      text,
+      entryId !== null ? Number(entryId) : undefined,
+      sense !== null ? Number(sense) : undefined,
+      true
+    )
+  }, [])
 
   function renderEntries(entries: DictionaryEntry[]) {
     return (
@@ -617,24 +671,10 @@ export default function Dictionary() {
                 </div>
 
                 <div className="dictionary-badges">
-                    {entry.jlpt_levels?.map(level => (
-                        <span
-                            key={level}
-                            className={`dictionary-badge jlpt-${level.toLowerCase()}`}
-                            title={`Estimated JLPT ${level}`}
-                        >
-                            {level}
-                        </span>
-                    ))}
-
-                    {entry.usefulness != null && (
-                        <span
-                            className={`dictionary-badge usefulness-${entry.usefulness}`}
-                            title={`Usefulness: ${entry.usefulness}/5 (1 = most common)`}
-                        >
-                            U{entry.usefulness}
-                        </span>
-                    )}
+                    <VocabularyBadges
+                        jlptLevels={entry.jlpt_levels}
+                        usefulness={entry.usefulness}
+                    />
                 </div>
             </article>
             )

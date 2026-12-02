@@ -105,6 +105,7 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
         title={selectedSet.title}
         onBack={() => navigate(`/collections/${group!.id}`)}
         onStudy={(id) => onStudySet?.(id)}
+        navigate={navigate}
       />
     )
   }

@@ -33,20 +33,28 @@ function App() {
   const [, setSelectedSetId] = useState<number | null>(null)
 
 
-  const [pathname, setPathname] = useState(
-    () => window.location.pathname
+  const [location, setLocation] = useState(
+    () => window.location.pathname + window.location.search
   )
 
+  const pathname = location.split('?')[0]
+
   function navigate(path: string) {
-    if (window.location.pathname !== path) {
+    const current =
+      window.location.pathname + window.location.search
+
+    if (current !== path) {
       window.history.pushState({}, '', path)
     }
-    setPathname(path)
+
+    setLocation(path)
   }
 
   useEffect(() => {
     const handlePopState = () => {
-      setPathname(window.location.pathname)
+      setLocation(
+        window.location.pathname + window.location.search
+      )
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -218,7 +226,7 @@ async function rateCard(rating: string) {
 function renderPage() {
 
   if (pathname === '/dictionary') {
-    return <Dictionary />
+    return <Dictionary key={location} navigate={navigate} />
   }
 
   if (pathname === '/') {

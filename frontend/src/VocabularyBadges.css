@@ -1,0 +1,9 @@
+.vocabulary-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.vocabulary-badges:empty {
+    display: none;
+}

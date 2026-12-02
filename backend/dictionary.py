@@ -86,6 +86,39 @@ def hiragana_to_katakana(text):
 
     return result
 
+def resolve_entry_id(word, reading, jam=None):
+    if jam is None:
+        jam = Jamdict()
+
+    result = jam.lookup(
+        word,
+        lookup_chars=False,
+        lookup_ne=False
+    )
+
+    candidates = set()
+    normalized_reading = hiragana_to_katakana(reading)
+
+    for entry in result.entries:
+        spellings = [k.text for k in entry.kanji_forms]
+
+        for kana in entry.kana_forms:
+            if hiragana_to_katakana(kana.text) != normalized_reading:
+                continue
+
+            if word == kana.text or (
+                word in spellings
+                and not kana.nokanji
+                and (not kana.restr or word in kana.restr)
+            ):
+                candidates.add(int(entry.idseq))
+                break
+
+    if len(candidates) == 1:
+        return next(iter(candidates))
+
+    return None
+
 INDEX_PATH = (
     Path(__file__).resolve().parent.parent
     / "data"
@@ -193,8 +226,8 @@ def get_word_usefulness(word):
     else:
         return 5
 
-def get_learning_metadata(entry_id, db):
-    levels = [
+def get_jlpt_levels(entry_id, db):
+    return [
         row[0]
         for row in db.execute("""
             SELECT DISTINCT level
@@ -203,6 +236,9 @@ def get_learning_metadata(entry_id, db):
             ORDER BY level DESC
         """, (entry_id,))
     ]
+
+def get_learning_metadata(entry_id, db):
+    levels = get_jlpt_levels(entry_id, db)
 
     examples = [
         {

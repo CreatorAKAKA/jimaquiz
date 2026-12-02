@@ -3,11 +3,15 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { toHiragana } from 'wanakana'
 import './SetPage.css'
 import ProgressBadges, { type SetProgress } from './ProgressBadges'
+import VocabularyBadges from './VocabularyBadges'
 
 
 type SetWord = {
   word: string
   reading: string
+  entry_id: number | null
+  jlpt_levels: string[]
+  usefulness: number | null
   meanings: string[][]
   added_at: string | null
   screenshot_id: number | null
@@ -20,7 +24,8 @@ type SetWord = {
   review_state: string
 }
 
-function WordPreview({ word }: { word: SetWord }) {
+function WordPreview({word, onOpen}: {word: SetWord
+  onOpen: () => void}) {
   const [contextIndex, setContextIndex] = useState(0)
 
   const contexts = word.contexts ?? []
@@ -28,7 +33,15 @@ function WordPreview({ word }: { word: SetWord }) {
 
   return (
     <div className="set-word-preview">
-      <strong tabIndex={contexts.length > 0 ? 0 : undefined}>
+      <strong
+        className="set-word-link"
+        role="link"
+        tabIndex={0}
+        onClick={onOpen}
+        onKeyDown={event => {
+          if (event.key === 'Enter') onOpen()
+        }}
+      >
         {word.word}
       </strong>
 
@@ -130,9 +143,10 @@ type SetPageProps = {
   title: string
   onBack: () => void
   onStudy: (setId: number) => void
+  navigate: (path: string) => void
 }
 
-function SetPage({ setId, title, onBack, onStudy }: SetPageProps) {
+function SetPage({setId, title, onBack, onStudy, navigate}: SetPageProps) {
 
   const [words, setWords] = useState<SetWord[]>([])
   const [loading, setLoading] = useState(true)
@@ -582,7 +596,27 @@ function SetPage({ setId, title, onBack, onStudy }: SetPageProps) {
                       
                         
                         <div className="set-word-cell">
-                          <WordPreview word={word} />
+                          <WordPreview
+                            word={word}
+                            onOpen={() => {
+                              const params = new URLSearchParams({
+                                q: word.word
+                              })
+
+                              if (word.entry_id != null) {
+                                params.set(
+                                  'entry_id',
+                                  String(word.entry_id)
+                                )
+                              }
+
+                              navigate(`/dictionary?${params}`)
+                            }}
+                          />
+                          <VocabularyBadges
+                            jlptLevels={word.jlpt_levels}
+                            usefulness={word.usefulness}
+                          />
                         </div>
 
 
