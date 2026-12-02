@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './Dashboard.css'
+import { getStats } from './strokle/src/strokleStats'
 
 type DashboardStats = {
   total_words: number
@@ -47,6 +48,7 @@ export default function Dashboard({
   if (!stats) return <p>Loading dashboard... 🌸</p>
 
   const total = stats.total_words
+  const strokleStats = getStats()
 
   const segments = [
     {
@@ -234,6 +236,61 @@ export default function Dashboard({
             <strong>{weeklyTotal}</strong>
             <span>Scheduled this week</span>
           </div>
+        </div>
+      </section>
+
+      <section className="dashboard-panel">
+        <div className="dashboard-strokle-header">
+          <h2>Strokle statistics</h2>
+
+          <button
+            className="dashboard-browse"
+            onClick={() => navigate('/strokle')}
+          >
+            Play Strokle →
+          </button>
+        </div>
+
+        <div className="dashboard-kda">
+          <div className="kda-kills" title="Wins">
+            <strong>{strokleStats.wins}</strong>
+            <span>K</span>
+          </div>
+
+          <span className="kda-separator">/</span>
+
+          <div className="kda-deaths" title="Losses">
+            <strong>{strokleStats.losses}</strong>
+            <span>D</span>
+          </div>
+
+          <span className="kda-separator">/</span>
+
+          <div className="kda-assists" title="Hints used">
+            <strong>{strokleStats.assists}</strong>
+            <span>A</span>
+          </div>
+        </div>
+
+        <div className="dashboard-strokle-metrics">
+          {[
+            ['Games played', strokleStats.played],
+            ['Win rate', `${strokleStats.winRate.toFixed(1)}%`],
+            ['K/D ratio', strokleStats.kdRatio.toFixed(2)],
+            ['Current streak', strokleStats.currentStreak],
+            ['Best streak', strokleStats.bestStreak],
+            ['Blind solves', strokleStats.soloWins],
+            ['Unique kanji used', strokleStats.uniqueKanjiUsed],
+            ['Unique kanji solved', strokleStats.uniqueKanjiSolved],
+            ['Avg. guesses', strokleStats.wins
+              ? strokleStats.averageGuesses.toFixed(1)
+              : '—'],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <strong>{value}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
         </div>
       </section>
 
