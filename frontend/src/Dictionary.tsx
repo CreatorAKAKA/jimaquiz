@@ -25,6 +25,25 @@ type DictionaryEntry = {
   spellings: string[]
   readings: string[]
   senses: DictionarySense[]
+  jlpt_levels: string[]
+  usefulness: number | null
+  examples: {
+    japanese: string
+    english: string
+    furigana: string | null
+    tatoeba_id: number | null
+    source: string
+    tokens: {
+      surface: string
+      dictionary: string
+      normalized: string
+      reading: string
+      start: number
+      end: number
+      pos: string
+      clickable: boolean
+    }[]
+  }[]
   reverse_xrefs: {
     id: number
     word: string
@@ -37,6 +56,7 @@ type DictionaryEntry = {
     reference: string
     target_id: number
     target_sense: number | null
+    relation_type: 'xref' | 'antonym'
   }[]
 }
 
@@ -70,6 +90,106 @@ type DictionaryResponse = {
   conjugation_steps: ConjugationStep[]
 }
 
+function renderExample(
+  example: DictionaryEntry["examples"][number],
+  entry: DictionaryEntry,
+  onSearch: (word: string) => void
+) {
+  const forms = new Set([
+    entry.word,
+    ...entry.spellings,
+    ...entry.readings
+  ])
+
+  const parts = (
+    example.furigana || example.japanese
+  ).split(/(\{[^{}]+\|[^{}]+\})/g)
+
+  let offset = 0
+
+  const segments = parts.flatMap(part => {
+    const match = part.match(/^\{([^{}|]+)\|([^{}|]+)\}$/)
+
+    if (match) {
+      const start = offset
+      offset += Array.from(match[1]).length
+
+      return [{
+        start,
+        end: offset,
+        content: (
+          <ruby>
+            {match[1]}
+            <rt>{match[2]}</rt>
+          </ruby>
+        )
+      }]
+    }
+
+    return Array.from(part).map(char => {
+      const start = offset
+      offset += 1
+
+      return {
+        start,
+        end: offset,
+        content: <>{char}</>
+      }
+    })
+  })
+
+  const groups: {
+    token: typeof example.tokens[number] | undefined
+    segments: typeof segments
+  }[] = []
+
+  for (const segment of segments) {
+    const token = example.tokens.find(
+      token =>
+        token.start <= segment.start &&
+        token.end >= segment.end
+    )
+
+    const previous = groups[groups.length - 1]
+
+    if (previous && previous.token === token) {
+      previous.segments.push(segment)
+    } else {
+      groups.push({ token, segments: [segment] })
+    }
+  }
+
+  return groups.map(({ token, segments }, index) => {
+    const isTarget = token?.clickable && (
+      forms.has(token.dictionary) ||
+      forms.has(token.normalized)
+    )
+
+    const clickable = token?.clickable && !isTarget
+
+    return (
+      <span
+        key={index}
+        className={
+          isTarget
+            ? "example-target"
+            : clickable
+              ? "example-clickable"
+              : undefined
+        }
+        onClick={clickable ? e => {
+          e.stopPropagation()
+          onSearch(token.dictionary)
+        } : undefined}
+      >
+        {segments.map((segment, i) => (
+          <span key={i}>{segment.content}</span>
+        ))}
+      </span>
+    )
+  })
+}
+
 export default function Dictionary() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<DictionaryEntry[]>([])
@@ -79,6 +199,7 @@ export default function Dictionary() {
   const [searched, setSearched] = useState(false)
   const [error, setError] = useState('')
   const [expandedEntries, setExpandedEntries] = useState<number[]>([])
+  const [exampleIndices, setExampleIndices] = useState<Record<number, number>>({})
   const [highlightedSense, setHighlightedSense] = useState<{
     entryId: number
     sense: number
@@ -95,6 +216,21 @@ export default function Dictionary() {
       block: 'nearest'
     })
   }, [highlightedSense])
+
+  useEffect(() => {
+    if (!highlightedSense) return
+
+    function clearHighlight() {
+      setHighlightedSense(null)
+    }
+
+    document.addEventListener('pointerdown', clearHighlight)
+
+    return () => {
+      document.removeEventListener('pointerdown', clearHighlight)
+    }
+  }, [highlightedSense])
+
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
@@ -123,6 +259,7 @@ export default function Dictionary() {
     setError('')
     setExpandedEntries([])
     setHighlightedSense(null)
+    setExampleIndices({})
   
     try {
       const converted = toHiragana(text)
@@ -194,6 +331,8 @@ export default function Dictionary() {
         <div className="dictionary-results">
         {entries.map(entry => {
             const expanded = expandedEntries.includes(entry.id)
+            const exampleIndex = exampleIndices[entry.id] ?? 0
+            const example = entry.examples?.[exampleIndex]
 
             return (
             <article
@@ -214,7 +353,14 @@ export default function Dictionary() {
                     </span>
                 )}
 
-                {expanded && entry.reading_details.map(detail => (
+                {expanded && entry.reading_details
+                  .filter(detail =>
+                      detail.reading !== entry.primary_reading
+                      || detail.spellings.some(
+                          spelling => spelling !== entry.word
+                      )
+                  )
+                  .map(detail => (
                     <span
                     className="dictionary-alternatives"
                     key={detail.reading}
@@ -272,11 +418,13 @@ export default function Dictionary() {
 
                                                     const destination = entry.forward_xrefs?.find(
                                                         link =>
+                                                            link.relation_type === 'xref' &&
                                                             link.source_sense === index + 1 &&
                                                             link.reference === ref
                                                     )
 
                                                     const word = ref.split('・')[0]
+
 
                                                     setQuery(word)
 
@@ -302,9 +450,24 @@ export default function Dictionary() {
                                                 key={i}
                                                 onClick={e => {
                                                     e.stopPropagation()
+
+                                                    const destination = entry.forward_xrefs?.find(
+                                                        link =>
+                                                            link.relation_type === 'antonym' &&
+                                                            link.source_sense === index + 1 &&
+                                                            link.reference === ref
+                                                    )
+
                                                     const word = ref.split('・')[0]
+
                                                     setQuery(word)
-                                                    search(1, word)
+
+                                                    search(
+                                                        1,
+                                                        word,
+                                                        destination?.target_id,
+                                                        destination?.target_sense
+                                                    )
                                                 }}
                                             >
                                                 {ref}
@@ -375,11 +538,103 @@ export default function Dictionary() {
                     </div>
                 )}
 
+                {expanded && example && (
+                    <div className="dictionary-examples">
+                        <div className="dictionary-examples-heading">
+                            <span>Example sentences</span>
+
+                            {entry.examples.length > 1 && (
+                                <div className="dictionary-example-navigation">
+                                    <button
+                                        type="button"
+                                        aria-label="Previous example"
+                                        disabled={exampleIndex === 0}
+                                        onClick={e => {
+                                            e.stopPropagation()
+
+                                            setExampleIndices(previous => ({
+                                                ...previous,
+                                                [entry.id]: Math.max(
+                                                    0,
+                                                    exampleIndex - 1
+                                                )
+                                            }))
+                                        }}
+                                    >
+                                        ‹
+                                    </button>
+
+                                    <span className="dictionary-example-counter">
+                                        {exampleIndex + 1} / {entry.examples.length}
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        aria-label="Next example"
+                                        disabled={exampleIndex === entry.examples.length - 1}
+                                        onClick={e => {
+                                            e.stopPropagation()
+
+                                            setExampleIndices(previous => ({
+                                                ...previous,
+                                                [entry.id]: Math.min(
+                                                    entry.examples.length - 1,
+                                                    exampleIndex + 1
+                                                )
+                                            }))
+                                        }}
+                                    >
+                                        ›
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="dictionary-example">
+                            <div className="dictionary-example-japanese">
+                                {renderExample(
+                                    example,
+                                    entry,
+                                    word => {
+                                        setQuery(word)
+                                        search(1, word)
+                                    }
+                                )}
+                            </div>
+
+                            <div className="dictionary-example-english">
+                                {example.english}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 <span className="dictionary-expand">
                     {expanded
                     ? 'Show less ↑'
                     : 'Show details ↓'}
                 </span>
+                </div>
+
+                <div className="dictionary-badges">
+                    {entry.jlpt_levels?.map(level => (
+                        <span
+                            key={level}
+                            className={`dictionary-badge jlpt-${level.toLowerCase()}`}
+                            title={`Estimated JLPT ${level}`}
+                        >
+                            {level}
+                        </span>
+                    ))}
+
+                    {entry.usefulness != null && (
+                        <span
+                            className={`dictionary-badge usefulness-${entry.usefulness}`}
+                            title={`Usefulness: ${entry.usefulness}/5 (1 = most common)`}
+                        >
+                            U{entry.usefulness}
+                        </span>
+                    )}
                 </div>
             </article>
             )

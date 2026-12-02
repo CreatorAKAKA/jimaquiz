@@ -4,20 +4,21 @@ import math
 import sqlite3
 from pathlib import Path
 from sudachipy import dictionary, tokenizer
+import json
 
 JA_FREQUENCIES = get_frequency_dict("ja")
 
 
 def format_pos(pos):
     labels = {
-        "transitive verb": "Transitive",
-        "intransitive verb": "Intransitive",
-        "noun (common) (futsuumeishi)": "Noun",
-        "noun or participle which takes the aux. verb suru": "Suru verb",
-        "adjective (keiyoushi)": "I-adjective",
-        "adjectival nouns or quasi-adjectives (keiyodoshi)": "Na-adjective",
-        "adverb (fukushi)": "Adverb",
-        "adverb taking the 'to' particle": "To-adverb",
+        "transitive verb": "transitive",
+        "intransitive verb": "intransitive",
+        "noun (common) (futsuumeishi)": "noun",
+        "noun or participle which takes the aux. verb suru": "suru verb",
+        "adjective (keiyoushi)": "'i' adjective",
+        "adjectival nouns or quasi-adjectives (keiyodoshi)": "'na' adjective",
+        "adverb (fukushi)": "adverb",
+        "adverb taking the 'to' particle": "'to' adverb",
     }
 
     godan_endings = {
@@ -120,6 +121,7 @@ def get_reverse_xrefs(entry_id):
             SELECT DISTINCT source_id, source_sense, target_sense
             FROM reverse_xrefs
             WHERE target_id = ?
+            AND relation_type = 'xref'
             ORDER BY target_sense, source_id, source_sense
         """, (entry_id,)).fetchall()
 
@@ -156,7 +158,7 @@ def get_forward_xrefs(entry_id):
     with sqlite3.connect(INDEX_PATH) as db:
         rows = db.execute("""
             SELECT source_sense, reference,
-                   target_id, target_sense
+                   target_id, target_sense, relation_type
             FROM reverse_xrefs
             WHERE source_id = ?
         """, (entry_id,)).fetchall()
@@ -167,9 +169,88 @@ def get_forward_xrefs(entry_id):
             "reference": reference,
             "target_id": target_id,
             "target_sense": target_sense,
+            "relation_type": relation_type,
         }
-        for source_sense, reference, target_id, target_sense in rows
+        for source_sense, reference, target_id, target_sense, relation_type in rows
     ]
+
+def get_word_usefulness(word):
+    frequency = JA_FREQUENCIES.get(word, 0)
+
+    if frequency <= 0:
+        return None
+
+    per_million = frequency * 1_000_000
+
+    if per_million >= 50:
+        return 1
+    elif per_million >= 10:
+        return 2
+    elif per_million >= 1:
+        return 3
+    elif per_million >= 0.1:
+        return 4
+    else:
+        return 5
+
+def get_learning_metadata(entry_id, db):
+    levels = [
+        row[0]
+        for row in db.execute("""
+            SELECT DISTINCT level
+            FROM jlpt_vocab
+            WHERE entry_id = ?
+            ORDER BY level DESC
+        """, (entry_id,))
+    ]
+
+    examples = [
+        {
+            "japanese": row[0],
+            "english": row[1],
+            "furigana": row[2],
+            "tatoeba_id": row[3],
+            "source": row[4],
+            "tokens": json.loads(row[5]),
+        }
+        for row in db.execute("""
+            WITH candidates AS (
+                SELECT rowid AS example_id, 0 AS priority
+                FROM example_sentences
+                WHERE entry_id = ?
+
+                UNION ALL
+
+                SELECT example_id, 1 AS priority
+                FROM example_links
+                WHERE entry_id = ?
+            ),
+            ranked AS (
+                SELECT
+                    e.*,
+                    e.rowid AS example_rowid,
+                    c.priority,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY e.japanese
+                        ORDER BY c.priority, e.rowid
+                    ) AS duplicate_rank
+                FROM candidates c
+                JOIN example_sentences e
+                    ON e.rowid = c.example_id
+            )
+            SELECT japanese, english, furigana,
+                   tatoeba_id, source, tokens
+            FROM ranked
+            WHERE duplicate_rank = 1
+            ORDER BY priority, LENGTH(japanese), example_rowid
+            LIMIT 5
+        """, (entry_id, entry_id))
+    ]
+
+    return {
+        "jlpt_levels": levels,
+        "examples": examples,
+    }
 
 def search_dictionary(query="", limit=30, exact=False, entry_id=None):
     query = query.strip()
@@ -291,6 +372,7 @@ def search_dictionary(query="", limit=30, exact=False, entry_id=None):
             "outdated_match": outdated_match,
             "usually_kana": usually_kana,
             "uncommon_match": uncommon_match,
+            "usefulness": get_word_usefulness(primary_word),
         })
 
     def rank(entry):
@@ -366,9 +448,18 @@ def search_dictionary(query="", limit=30, exact=False, entry_id=None):
 
     results = entries if limit is None else entries[:limit]
 
-    for entry in results:
-        entry["reverse_xrefs"] = get_reverse_xrefs(entry["id"])
-        entry["forward_xrefs"] = get_forward_xrefs(entry["id"])
+    db = sqlite3.connect(INDEX_PATH)
+
+    try:
+        for entry in results:
+            entry["reverse_xrefs"] = get_reverse_xrefs(entry["id"])
+            entry["forward_xrefs"] = get_forward_xrefs(entry["id"])
+
+            entry.update(
+                get_learning_metadata(entry["id"], db)
+            )
+    finally:
+        db.close()
 
     return results
 

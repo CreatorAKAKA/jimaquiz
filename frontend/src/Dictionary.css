@@ -52,7 +52,7 @@
 
 .dictionary-entry {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr) auto;
   background: #211e28;
   border-bottom: 1px solid #453345;
 }
@@ -425,4 +425,180 @@
     outline: 1px solid rgba(249, 168, 212, 0.35);
     outline-offset: 6px;
     border-radius: 5px;
+}
+
+.dictionary-badges {
+    display: flex;
+    align-items: center;
+    align-self: start;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 14px 18px 0 0;
+}
+
+.dictionary-badges:empty {
+    display: none;
+}
+
+.dictionary-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    padding: 4px 7px;
+    border-radius: 5px;
+    border: 1px solid rgba(249, 168, 212, 0.18);
+    box-shadow: 0 0 7px rgba(249, 168, 212, 0.08);
+    font-size: 12px;
+    font-weight: 600;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.dictionary-badge:hover {
+    border-color: rgba(249, 168, 212, 0.4);
+    box-shadow: 0 0 10px rgba(249, 168, 212, 0.18);
+}
+
+.jlpt-n5 { color: #86efac; }
+.jlpt-n4 { color: #7dd3fc; }
+.jlpt-n3 { color: #c4b5fd; }
+.jlpt-n2 { color: #fdba74; }
+.jlpt-n1 { color: #f9a8d4; }
+
+.usefulness-1 { color: #fbbf24; }
+.usefulness-2 { color: #d4b483; }
+.usefulness-3 { color: #bca5b5; }
+.usefulness-4 { color: #94859b; }
+.usefulness-5 { color: #746b7c; }
+
+@media (max-width: 650px) {
+    .dictionary-entry {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .dictionary-headword {
+        grid-column: 1;
+        grid-row: 1;
+        border-bottom: none;
+    }
+
+    .dictionary-badges {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .dictionary-definitions {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        border-top: 1px solid #453345;
+    }
+}
+
+.dictionary-examples {
+    margin-top: 16px;
+    margin-bottom: 12px;
+    padding-top: 14px;
+    border-top: 1px solid #453345;
+}
+
+.dictionary-examples-heading {
+    color: #f9a8d4;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.dictionary-example {
+    background: rgba(249, 168, 212, 0.03);
+    border-left: 2px solid rgba(249, 168, 212, 0.3);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+}
+
+.dictionary-example-japanese {
+    font-size: 18px;
+    line-height: 2;
+    color: #f5f1f5;
+}
+
+.dictionary-example-japanese rt {
+    font-size: 10px;
+    color: #d9a9c5;
+}
+
+.dictionary-example-english {
+    font-size: 13px;
+    color: #a9a0ad;
+    margin-top: 4px;
+}
+
+.example-target {
+    color: #f9a8d4;
+    font-weight: 600;
+}
+
+.example-target rt {
+    color: #f9a8d4;
+}
+
+.example-clickable {
+    cursor: pointer;
+    border-radius: 3px;
+    transition: background 0.15s, color 0.15s;
+}
+
+.example-clickable:hover {
+    background: rgba(249, 168, 212, 0.12);
+    color: #f9a8d4;
+}
+
+.dictionary-examples-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dictionary-example-navigation {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dictionary-example-navigation button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: #211e28;
+    border: 1px solid #453345;
+    border-radius: 6px;
+    color: #f9a8d4;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.dictionary-example-navigation button:hover:not(:disabled) {
+    background: #382a3b;
+    border-color: #f9a8d4;
+}
+
+.dictionary-example-navigation button:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.dictionary-example-counter {
+    color: #a9a0ad;
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    min-width: 36px;
+    text-align: center;
 }
