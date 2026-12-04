@@ -257,6 +257,28 @@ def find_saved_word(conn, word, reading, entry_id=None):
     return None
 
 
+def get_or_create_word(conn, word, reading, meanings, entry_id):
+    word_id = find_saved_word(
+        conn, word, reading, entry_id
+    )
+
+    if word_id is not None:
+        return word_id
+
+    cursor = conn.execute("""
+        INSERT INTO words
+            (word, reading, meanings, entry_id)
+        VALUES (?, ?, ?, ?)
+    """, (
+        word,
+        reading,
+        json.dumps(meanings, ensure_ascii=False),
+        entry_id
+    ))
+
+    return cursor.lastrowid
+
+
 def save_word(word, reading, meanings, entry_id=None):
     if entry_id is None:
         entry_id = resolve_entry_id(word, reading)
@@ -264,25 +286,9 @@ def save_word(word, reading, meanings, entry_id=None):
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("BEGIN IMMEDIATE")
 
-        word_id = find_saved_word(
-            conn, word, reading, entry_id
+        return get_or_create_word(
+            conn, word, reading, meanings, entry_id
         )
-
-        if word_id is not None:
-            return word_id
-
-        cursor = conn.execute("""
-            INSERT INTO words
-                (word, reading, meanings, entry_id)
-            VALUES (?, ?, ?, ?)
-        """, (
-            word,
-            reading,
-            json.dumps(meanings, ensure_ascii=False),
-            entry_id
-        ))
-
-        return cursor.lastrowid
 
 def save_screenshot(image_bytes):
     image_hash = hashlib.sha256(image_bytes).hexdigest()
@@ -570,6 +576,122 @@ def add_word_to_set(word_id, set_id):
         ))
 
         return cursor.rowcount > 0
+
+def load_dictionary_status(entry_id):
+    """Retrieve saved vocabulary and memberships by dictionary ID."""
+    with sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute("""
+            SELECT id
+            FROM words
+            WHERE entry_id = ?
+        """, (entry_id,)).fetchone()
+
+        if row is None:
+            return {
+                "word_id": None,
+                "set_ids": [],
+                "review": None
+            }
+
+        word_id = row[0]
+
+        memberships = conn.execute("""
+            SELECT set_id
+            FROM set_words
+            WHERE word_id = ?
+            ORDER BY set_id
+        """, (word_id,)).fetchall()
+
+    return {
+        "word_id": word_id,
+        "set_ids": [row[0] for row in memberships],
+        "review": load_word_review(word_id)
+    }
+
+
+def remove_word_from_set(word_id, set_id):
+    """Remove membership without deleting vocabulary or review history."""
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+
+        cursor = conn.execute("""
+            DELETE FROM set_words
+            WHERE word_id = ? AND set_id = ?
+        """, (word_id, set_id))
+
+        return cursor.rowcount > 0
+
+def update_dictionary_memberships(
+    entry_id, word, reading, meanings, set_ids
+):
+    requested = set(set_ids)
+
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("BEGIN IMMEDIATE")
+
+        valid_sets = {
+            row[0]
+            for row in conn.execute(
+                "SELECT id FROM collection_sets"
+            ).fetchall()
+        }
+
+        if not requested.issubset(valid_sets):
+            raise ValueError("One or more sets do not exist")
+
+        word_id = find_saved_word(
+            conn, word, reading, entry_id
+        )
+
+        if word_id is None:
+            if not requested:
+                return {
+                    "word_id": None,
+                    "added": [],
+                    "removed": []
+                }
+
+            word_id = get_or_create_word(
+                conn, word, reading, meanings, entry_id
+            )
+
+        existing = {
+            row[0]
+            for row in conn.execute("""
+                SELECT set_id
+                FROM set_words
+                WHERE word_id = ?
+            """, (word_id,)).fetchall()
+        }
+
+        to_add = requested - existing
+        to_remove = existing - requested
+
+        added_at = datetime.now(timezone.utc).isoformat()
+
+        conn.executemany("""
+            INSERT INTO set_words
+                (set_id, word_id, added_at)
+            VALUES (?, ?, ?)
+        """, [
+            (set_id, word_id, added_at)
+            for set_id in to_add
+        ])
+
+        conn.executemany("""
+            DELETE FROM set_words
+            WHERE word_id = ? AND set_id = ?
+        """, [
+            (word_id, set_id)
+            for set_id in to_remove
+        ])
+
+        return {
+            "word_id": word_id,
+            "added": sorted(to_add),
+            "removed": sorted(to_remove)
+        }
 
 def load_set_words(set_id):
     """Load vocabulary belonging to a particular set."""

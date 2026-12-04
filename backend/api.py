@@ -5,10 +5,12 @@ from fastapi.middleware.cors import CORSMiddleware
 import sqlite3
 from fastapi import Response
 from database import DB_PATH, save_set_image, load_set_image
-from database import save_flashcard, add_word_to_set
+from database import save_flashcard, add_word_to_set, save_word
 from database import init_db, load_flashcards, rate_word, load_word_review, load_groups, load_set_words, load_set_progress
 from database import create_group, create_set, check_vocabulary_status
 from database import load_dashboard_stats
+from database import load_dictionary_status, remove_word_from_set
+from database import update_dictionary_memberships
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from datetime import datetime, timezone
 from pydantic import BaseModel
@@ -530,6 +532,165 @@ async def save_created_vocabulary(
         "set_id": request.set_id
     }
 
+class SaveDictionaryRequest(BaseModel):
+    entry_id: int
+    set_id: int
+
+
+@app.post("/api/dictionary/save")
+def save_dictionary_vocabulary(request: SaveDictionaryRequest):
+    groups = load_groups()
+
+    set_exists = any(
+        collection_set["id"] == request.set_id
+        for group in groups
+        for collection_set in group["sets"]
+    )
+
+    if not set_exists:
+        raise HTTPException(
+            status_code=404,
+            detail="Set not found"
+        )
+
+    entries = search_dictionary(entry_id=request.entry_id)
+
+    if not entries:
+        raise HTTPException(
+            status_code=404,
+            detail="Dictionary entry not found"
+        )
+
+    entry = entries[0]
+    word = entry["word"]
+
+    reading = (
+        word if word in entry["readings"]
+        else entry["primary_reading"]
+    )
+
+    if not reading:
+        raise HTTPException(
+            status_code=422,
+            detail="No valid reading found"
+        )
+
+    meanings = [
+        sense["meanings"]
+        for sense in entry["senses"]
+        if sense["meanings"]
+    ]
+
+    word_id = save_word(
+        word,
+        reading,
+        meanings,
+        entry_id=request.entry_id
+    )
+
+    added = add_word_to_set(word_id, request.set_id)
+
+    return {
+        "success": True,
+        "word_id": word_id,
+        "entry_id": request.entry_id,
+        "word": word,
+        "set_id": request.set_id,
+        "added": added
+    }
+
+@app.get("/api/dictionary/status")
+def dictionary_status(entry_id: int):
+    return load_dictionary_status(entry_id)
+
+class DictionaryStatusRequest(BaseModel):
+    entry_ids: list[int]
+
+
+@app.post("/api/dictionary/status/batch")
+def dictionary_status_batch(request: DictionaryStatusRequest):
+    return {
+        entry_id: load_dictionary_status(entry_id)
+        for entry_id in set(request.entry_ids)
+    }
+
+@app.post("/api/dictionary/remove")
+def remove_dictionary_vocabulary(request: SaveDictionaryRequest):
+    status = load_dictionary_status(request.entry_id)
+
+    removed = False
+
+    if status["word_id"] is not None:
+        removed = remove_word_from_set(
+            status["word_id"],
+            request.set_id
+        )
+
+    return {
+        "success": True,
+        "entry_id": request.entry_id,
+        "set_id": request.set_id,
+        "removed": removed
+    }
+
+class DictionaryMembershipRequest(BaseModel):
+    entry_id: int
+    set_ids: list[int]
+
+
+@app.post("/api/dictionary/memberships")
+def save_dictionary_memberships(
+    request: DictionaryMembershipRequest
+):
+    entries = search_dictionary(
+        entry_id=request.entry_id
+    )
+
+    if not entries:
+        raise HTTPException(
+            status_code=404,
+            detail="Dictionary entry not found"
+        )
+
+    entry = entries[0]
+    word = entry["word"]
+
+    reading = (
+        word if word in entry["readings"]
+        else entry["primary_reading"]
+    )
+
+    if not reading:
+        raise HTTPException(
+            status_code=422,
+            detail="No valid reading found"
+        )
+
+    meanings = [
+        sense["meanings"]
+        for sense in entry["senses"]
+        if sense["meanings"]
+    ]
+
+    try:
+        result = update_dictionary_memberships(
+            request.entry_id,
+            word,
+            reading,
+            meanings,
+            request.set_ids
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+
+    return {
+        "success": True,
+        **result,
+        "status": load_dictionary_status(request.entry_id)
+    }
 
 class CreateGroupRequest(BaseModel):
     name: str

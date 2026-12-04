@@ -3,6 +3,8 @@ import './Dictionary.css'
 import { toHiragana, isKana } from 'wanakana'
 import KanjiGlyph from './strokle/src/KanjiGlyph'
 import VocabularyBadges from './VocabularyBadges'
+import FlashcardModal from './FlashcardModal'
+import { useDictionaryFlashcards } from './useDictionaryFlashcards'
 
 type DictionarySense = {
   meanings: string[]
@@ -243,6 +245,14 @@ export default function Dictionary({ navigate }: DictionaryProps) {
   const [morphologicalMatches, setMorphologicalMatches] = useState<DictionaryEntry[]>([])
   const [conjugationLabels, setConjugationLabels] = useState<string[]>([])
   const [conjugationSteps, setConjugationSteps] = useState<ConjugationStep[]>([])
+  const [activeFlashcard, setActiveFlashcard] =
+    useState<DictionaryEntry | null>(null)
+
+  const flashcards = useDictionaryFlashcards([
+    ...results.map(entry => entry.id),
+    ...partialMatches.map(entry => entry.id),
+    ...morphologicalMatches.map(entry => entry.id)
+  ])
 
   function toggleEntry(id: number) {
     setExpandedEntries(previous =>
@@ -387,6 +397,15 @@ export default function Dictionary({ navigate }: DictionaryProps) {
             const expanded = expandedEntries.includes(entry.id)
             const exampleIndex = exampleIndices[entry.id] ?? 0
             const example = entry.examples?.[exampleIndex]
+            const status = flashcards.statuses[entry.id]
+
+            const isSaved = (status?.set_ids.length ?? 0) > 0
+
+            const isStarred =
+              flashcards.quickSaveSet !== null &&
+              (status?.set_ids.includes(
+                flashcards.quickSaveSet
+              ) ?? false)
 
             return (
             <article
@@ -675,6 +694,81 @@ export default function Dictionary({ navigate }: DictionaryProps) {
                         jlptLevels={entry.jlpt_levels}
                         usefulness={entry.usefulness}
                     />
+
+                    <div className="dictionary-flashcard-actions">
+                        <button
+                            className={`dictionary-flashcard-button ${isSaved ? 'saved' : ''}`}
+                            title="Manage flashcard"
+                            aria-label="Manage flashcard"
+                            onClick={event => {
+                                event.stopPropagation()
+                                setActiveFlashcard(entry)
+                            }}
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <rect
+                                    x="7" y="3"
+                                    width="13" height="16"
+                                    rx="2"
+                                />
+                                <path d="M4 7v12a2 2 0 0 0 2 2h10" />
+
+                                {isSaved ? (
+                                    <path d="m10 11 2 2 5-5" />
+                                ) : (
+                                    <>
+                                        <path d="M10 8h7" />
+                                        <path d="M10 12h5" />
+                                    </>
+                                )}
+                            </svg>
+                        </button>
+
+                        <button
+                            className={`dictionary-star-button ${isStarred ? 'starred' : ''}`}
+                            title={
+                                isStarred
+                                    ? 'Remove from quick-save set'
+                                    : 'Add to quick-save set'
+                            }
+                            aria-label="Toggle quick-save membership"
+                            aria-pressed={isStarred}
+                            disabled={
+                                !status ||
+                                flashcards.busyEntry !== null
+                            }
+                            onClick={event => {
+                                event.stopPropagation()
+
+                                if (flashcards.quickSaveSet === null) {
+                                    setActiveFlashcard(entry)
+                                    return
+                                }
+
+                                flashcards.toggleMembership(
+                                    entry.id,
+                                    flashcards.quickSaveSet
+                                )
+                            }}
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill={isStarred ? 'currentColor' : 'none'}
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinejoin="round"
+                            >
+                                <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3L7 14.2 2 9.3l6.9-1Z" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </article>
             )
@@ -888,6 +982,32 @@ export default function Dictionary({ navigate }: DictionaryProps) {
             </>
             )}
         </>
+        )}
+
+        {flashcards.error && !activeFlashcard && (
+          <div className="dictionary-flashcard-error" role="alert">
+            {flashcards.error}
+          </div>
+        )}
+
+        {activeFlashcard && (
+          <FlashcardModal
+            word={activeFlashcard.word}
+            reading={activeFlashcard.primary_reading}
+            status={flashcards.statuses[activeFlashcard.id]}
+            groups={flashcards.groups}
+            quickSaveSet={flashcards.quickSaveSet}
+            busy={flashcards.busyEntry !== null}
+            error={flashcards.error}
+            onSave={setIds =>
+              flashcards.saveMemberships(
+                activeFlashcard.id,
+                setIds
+              )
+            }
+            onQuickSaveChange={flashcards.changeQuickSaveSet}
+            onClose={() => setActiveFlashcard(null)}
+          />
         )}
     </main>
   )

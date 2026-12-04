@@ -602,3 +602,144 @@
     min-width: 36px;
     text-align: center;
 }
+
+.dictionary-flashcard-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.dictionary-flashcard-button,
+.dictionary-star-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #a9a0ad;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.dictionary-flashcard-actions svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dictionary-flashcard-actions button:hover {
+  background: #382a3b;
+  color: #f9a8d4;
+}
+
+.dictionary-flashcard-button.saved {
+  color: #86cba0;
+}
+
+.dictionary-star-button.starred {
+  color: #f9a8d4;
+}
+
+.dictionary-flashcard-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dictionary-flashcard-error {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 900;
+  max-width: 320px;
+  padding: 14px 18px;
+  background: #38262e;
+  border: 1px solid #a05c70;
+  border-radius: 10px;
+  color: #f0a0a0;
+  font-size: 14px;
+  box-shadow: 0 8px 24px #0004;
+}
+
+.flashcard-group {
+  border: 1px solid #453345;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.flashcard-group-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  background: #2c2632;
+  border: none;
+  color: #d9a9c5;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.flashcard-group-header:hover {
+  background: #382a3b;
+}
+
+.flashcard-group-arrow {
+  width: 12px;
+}
+
+.flashcard-group-count {
+  margin-left: auto;
+  color: #a9a0ad;
+  font-size: 12px;
+}
+
+.flashcard-group-sets {
+  padding: 6px 8px 6px 22px;
+}
+
+.flashcard-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid #453345;
+}
+
+.flashcard-pending {
+  margin-right: auto;
+  font-size: 12px;
+  color: #a9a0ad;
+}
+
+.flashcard-cancel,
+.flashcard-save {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.flashcard-cancel {
+  background: transparent;
+  border: 1px solid #65465c;
+  color: #d9a9c5;
+}
+
+.flashcard-save {
+  background: #f9a8d4;
+  border: 1px solid #f9a8d4;
+  color: #211e28;
+  font-weight: 600;
+}
+
+.flashcard-footer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
