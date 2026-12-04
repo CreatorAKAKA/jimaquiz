@@ -10,6 +10,8 @@ import Dashboard from './Dashboard'
 import Dictionary from './Dictionary'
 
 type Vocabulary = {
+  id: number
+  entry_id: number | null
   word: string
   reading: string
   meanings: string[][]
@@ -84,7 +86,7 @@ function App() {
 
   const [studyQueue, setStudyQueue] = useState<Vocabulary[]>([])
   const [totalCards, setTotalCards] = useState(0)
-  const [snoozedWords, setSnoozedWords] = useState<string[]>([])
+  const [snoozedWords, setSnoozedWords] = useState<number[]>([])
   const [flipped, setFlipped] = useState(false)
   const [contextIndex, setContextIndex] = useState(0)
   const [readingInput, setReadingInput] = useState('')
@@ -176,7 +178,7 @@ async function rateCard(rating: string) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          word: card.word,
+          word_id: card.id,
           rating: rating,
         }),
       })
@@ -198,13 +200,13 @@ async function rateCard(rating: string) {
 
   if (rating === 'Snooze') {
     setSnoozedWords((previous) =>
-      previous.includes(card.word)
+      previous.includes(card.id)
         ? previous
-        : [...previous, card.word]
+        : [...previous, card.id]
     )
   } else {
     setSnoozedWords((previous) =>
-      previous.filter((word) => word !== card.word)
+      previous.filter((wordId) => wordId !== card.id)
     )
   }
 
@@ -337,7 +339,7 @@ function renderPage() {
               ) : (
                 <div className="reading-section">
                   <input
-                    key={card.word}
+                    key={card.id}
                     autoFocus
                     type="text"
                     placeholder="Type the reading..."

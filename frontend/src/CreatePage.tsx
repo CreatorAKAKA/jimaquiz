@@ -13,6 +13,10 @@ type Screenshot = {
   error: string
 }
 
+function vocabularyKey(word: string, reading: string) {
+  return JSON.stringify([word, toHiragana(reading)])
+}
+
 function CreatePage() {
   const [screenshots, setScreenshots] = useState<Screenshot[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
@@ -172,8 +176,10 @@ function CreatePage() {
           const result = await response.json()
 
           for (const entry of result.vocabulary as ExtractedWord[]) {
-            if (!grouped.has(entry.word)) {
-              grouped.set(entry.word, {
+            const key = vocabularyKey(entry.word, entry.reading)
+
+            if (!grouped.has(key)) {
+              grouped.set(key, {
                 word: entry.word,
                 reading: entry.reading,
                 meanings: entry.meanings,
@@ -182,7 +188,7 @@ function CreatePage() {
               })
             }
 
-            grouped.get(entry.word)!.contexts.push({
+            grouped.get(key)!.contexts.push({
               screenshotId: screenshot.id,
               sentence: screenshot.text,
               surface: entry.surface,
@@ -240,7 +246,9 @@ function CreatePage() {
             body: JSON.stringify({
               set_id: Number(selectedSet),
               items: vocabulary.map((entry) => ({
+                key: vocabularyKey(entry.word, entry.reading),
                 word: entry.word,
+                reading: entry.reading,
                 image_hashes: entry.contexts.map((context) =>
                   screenshots.find(
                     (item) => item.id === context.screenshotId
@@ -363,7 +371,7 @@ function CreatePage() {
   }
 
   function getWordStatus(entry: GroupedWord) {
-    const status = savedStatuses[entry.word]
+    const status = savedStatuses[vocabularyKey(entry.word, entry.reading)]
 
     if (!status || !status.word_exists) {
       return 'new'
@@ -390,7 +398,7 @@ function CreatePage() {
 
     const setId = Number(selectedSet)
 
-    setSavingWord(entry.word)
+    setSavingWord(vocabularyKey(entry.word, entry.reading))
     setSaveError('')
 
     try {
@@ -794,7 +802,7 @@ function CreatePage() {
                             : 'Save vocabulary'
                     }
                   >
-                    {savingWord === entry.word || statusLoading
+                    {savingWord === vocabularyKey(entry.word, entry.reading) || statusLoading
                       ? '…'
                       : getWordStatus(entry) === 'saved'
                         ? '✓'

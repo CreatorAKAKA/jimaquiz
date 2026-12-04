@@ -5,13 +5,82 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 from fsrs import Scheduler, Card, Rating, ReviewLog
 if __package__:
-    from .dictionary import resolve_entry_id
+    from .dictionary import resolve_entry_id, hiragana_to_katakana
 else:
-    from dictionary import resolve_entry_id
+    from dictionary import resolve_entry_id, hiragana_to_katakana
 
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "jimaquiz.db"
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+def migrate_word_identity(conn):
+    indexes = conn.execute(
+        "PRAGMA index_list(words)"
+    ).fetchall()
+
+    has_old_constraint = any(
+        index[2] and index[3] == "u"
+        for index in indexes
+    )
+
+    if not has_old_constraint:
+        return
+
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        conn.execute("""
+            CREATE TABLE words_new (
+                id INTEGER PRIMARY KEY,
+                word TEXT NOT NULL,
+                reading TEXT NOT NULL,
+                meanings TEXT NOT NULL DEFAULT '[]',
+                entry_id INTEGER
+            )
+        """)
+
+        conn.execute("""
+            INSERT INTO words_new
+                (id, word, reading, meanings, entry_id)
+            SELECT
+                id, word, reading, meanings, entry_id
+            FROM words
+        """)
+
+        conn.execute("DROP TABLE words")
+        conn.execute("ALTER TABLE words_new RENAME TO words")
+
+        conn.execute("""
+            CREATE UNIQUE INDEX idx_words_unique_entry_id
+            ON words(entry_id)
+            WHERE entry_id IS NOT NULL
+        """)
+
+        conn.execute("""
+            CREATE INDEX idx_words_spelling
+            ON words(word)
+        """)
+
+        violations = conn.execute(
+            "PRAGMA foreign_key_check"
+        ).fetchall()
+
+        if violations:
+            raise RuntimeError(
+                f"Foreign key violations: {violations}"
+            )
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
 
 def init_db():
     with sqlite3.connect(DB_PATH) as conn:
@@ -19,9 +88,10 @@ def init_db():
         conn.execute("""
             CREATE TABLE IF NOT EXISTS words (
                 id INTEGER PRIMARY KEY,
-                word TEXT NOT NULL UNIQUE,
+                word TEXT NOT NULL,
                 reading TEXT NOT NULL,
-                meanings TEXT NOT NULL DEFAULT '[]'
+                meanings TEXT NOT NULL DEFAULT '[]',
+                entry_id INTEGER
             )
         """)
         word_columns = {
@@ -36,9 +106,17 @@ def init_db():
                 "ALTER TABLE words ADD COLUMN entry_id INTEGER"
             )
 
+        migrate_word_identity(conn)
+
         conn.execute("""
-            CREATE INDEX IF NOT EXISTS idx_words_entry_id
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_words_unique_entry_id
             ON words(entry_id)
+            WHERE entry_id IS NOT NULL
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_words_spelling
+            ON words(word)
         """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS screenshots (
@@ -151,35 +229,47 @@ def init_db():
                 "ALTER TABLE word_reviews ADD COLUMN fsrs_history TEXT"
             )
 
-        
-
-
-def save_word(word, reading, meanings):
-    with sqlite3.connect(DB_PATH) as conn:
+def find_saved_word(conn, word, reading, entry_id=None):
+    if entry_id is not None:
         existing = conn.execute("""
-            SELECT id, reading, entry_id
+            SELECT id
             FROM words
-            WHERE word = ?
-        """, (word,)).fetchone()
+            WHERE entry_id = ?
+            ORDER BY id
+            LIMIT 1
+        """, (entry_id,)).fetchone()
 
-        if existing:
-            word_id, stored_reading, entry_id = existing
+        return existing[0] if existing else None
 
-            if entry_id is None:
-                resolved_id = resolve_entry_id(
-                    word, stored_reading
-                )
+    normalized_reading = hiragana_to_katakana(reading)
 
-                if resolved_id is not None:
-                    conn.execute("""
-                        UPDATE words
-                        SET entry_id = ?
-                        WHERE id = ?
-                    """, (resolved_id, word_id))
+    rows = conn.execute("""
+        SELECT id, reading
+        FROM words
+        WHERE word = ?
+        AND entry_id IS NULL
+    """, (word,)).fetchall()
 
+    for word_id, stored_reading in rows:
+        if hiragana_to_katakana(stored_reading) == normalized_reading:
             return word_id
 
+    return None
+
+
+def save_word(word, reading, meanings, entry_id=None):
+    if entry_id is None:
         entry_id = resolve_entry_id(word, reading)
+
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+
+        word_id = find_saved_word(
+            conn, word, reading, entry_id
+        )
+
+        if word_id is not None:
+            return word_id
 
         cursor = conn.execute("""
             INSERT INTO words
@@ -193,7 +283,6 @@ def save_word(word, reading, meanings):
         ))
 
         return cursor.lastrowid
-        
 
 def save_screenshot(image_bytes):
     image_hash = hashlib.sha256(image_bytes).hexdigest()
@@ -250,40 +339,46 @@ def save_flashcard(word, reading, meanings, image_bytes, sentence, surface):
     screenshot_id = save_screenshot(image_bytes)
 
     save_context(word_id, screenshot_id, sentence, surface)
-
+    return word_id
 
 def load_flashcards():
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.execute("""
             SELECT
+                words.id,
                 words.word,
                 words.reading,
                 words.meanings,
+                words.entry_id,
                 contexts.sentence,
                 contexts.surface,
-                screenshots.id
-            FROM contexts
-            JOIN words ON contexts.word_id = words.id
-            JOIN screenshots ON contexts.screenshot_id = screenshots.id
-            ORDER BY contexts.id
+                contexts.screenshot_id
+            FROM words
+            LEFT JOIN contexts
+                ON contexts.word_id = words.id
+            ORDER BY words.id, contexts.id
         """)
 
-        rows = cursor.fetchall()
         word_bank = {}
 
-        for word, reading, meanings, sentence, surface, screenshot_id in rows:
-            if word not in word_bank:
-                word_bank[word] = {
+        for row in cursor.fetchall():
+            word_id, word, reading, meanings, entry_id, sentence, surface, screenshot_id = row
+
+            if word_id not in word_bank:
+                word_bank[word_id] = {
+                    "word": word,
                     "reading": reading,
                     "meanings": json.loads(meanings),
+                    "entry_id": entry_id,
                     "contexts": []
                 }
 
-            word_bank[word]["contexts"].append({
-                "screenshot_id": screenshot_id,
-                "sentence": sentence,
-                "surface": surface
-            })
+            if screenshot_id is not None:
+                word_bank[word_id]["contexts"].append({
+                    "screenshot_id": screenshot_id,
+                    "sentence": sentence,
+                    "surface": surface
+                })
 
         return word_bank
 
@@ -302,12 +397,12 @@ def update_context_sentences(image_bytes, corrected_text):
             (corrected_text, image_bytes)
         )
 
-def delete_word(word):
+def delete_word(word_id):
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute(
-            "DELETE FROM words WHERE word = ?",
-            (word,)
+            "DELETE FROM words WHERE id = ?",
+            (word_id,)
         )
         conn.execute("""
             DELETE FROM screenshots
@@ -318,35 +413,23 @@ def delete_word(word):
             )
         """)
 
-def delete_context(word, image_id):
+def delete_context(word_id, image_id):
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
 
-        # delete the specific context
-        cursor = conn.execute("""
+        conn.execute("""
             DELETE FROM contexts
-            WHERE word_id = (
-                SELECT id FROM words WHERE word = ?
-            )
+            WHERE word_id = ?
             AND screenshot_id = (
                 SELECT id FROM screenshots WHERE image_hash = ?
             )
-        """, (word, image_id))
+        """, (word_id, image_id))
 
-        # remove words with no remaining contexts
-        conn.execute("""
-            DELETE FROM words
-            WHERE NOT EXISTS (
-                SELECT 1 FROM contexts
-                WHERE contexts.word_id = words.id
-            )
-        """)
-
-        # remove screenshots with no remaining contexts
         conn.execute("""
             DELETE FROM screenshots
             WHERE NOT EXISTS (
-                SELECT 1 FROM contexts
+                SELECT 1
+                FROM contexts
                 WHERE contexts.screenshot_id = screenshots.id
             )
         """)
@@ -471,21 +554,22 @@ def move_set(set_id, new_group_id):
         )
 
 
-def add_word_to_set(word, set_id):
-    """Add an existing vocabulary word to a set."""
+def add_word_to_set(word_id, set_id):
+    """Add an existing vocabulary ID to a set."""
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
-        cursor = conn.execute(
-            """
-            INSERT OR IGNORE INTO set_words (set_id, word_id, added_at)
-            SELECT ?, id, ?
-            FROM words
-            WHERE word = ?
-            """,
-            (set_id, datetime.now(timezone.utc).isoformat(), word)
-        )
-        return cursor.rowcount > 0
 
+        cursor = conn.execute("""
+            INSERT OR IGNORE INTO set_words
+                (set_id, word_id, added_at)
+            VALUES (?, ?, ?)
+        """, (
+            set_id,
+            word_id,
+            datetime.now(timezone.utc).isoformat()
+        ))
+
+        return cursor.rowcount > 0
 
 def load_set_words(set_id):
     """Load vocabulary belonging to a particular set."""
@@ -495,6 +579,7 @@ def load_set_words(set_id):
         rows = conn.execute(
             """
             SELECT
+                words.id,
                 words.word,
                 words.reading,
                 words.meanings,
@@ -510,17 +595,18 @@ def load_set_words(set_id):
 
     result = []
 
-    for word, reading, meanings, entry_id, added_at in rows:
+    for word_id, word, reading, meanings, entry_id, added_at in rows:
         contexts = [
             {
                 "screenshot_id": context["screenshot_id"],
                 "sentence": context["sentence"],
                 "surface": context["surface"]
             }
-            for context in word_bank.get(word, {}).get("contexts", [])
+            for context in word_bank.get(word_id, {}).get("contexts", [])
         ]
 
         result.append({
+            "id": word_id,
             "word": word,
             "reading": reading,
             "entry_id": entry_id,
@@ -533,24 +619,20 @@ def load_set_words(set_id):
 
     return result
 
-def check_vocabulary_status(word, set_id, image_hashes):
-    with sqlite3.connect(DB_PATH) as conn:
-        row = conn.execute(
-            """
-            SELECT id FROM words
-            WHERE word = ?
-            """,
-            (word,)
-        ).fetchone()
+def check_vocabulary_status(word, reading, set_id, image_hashes):
+    entry_id = resolve_entry_id(word, reading)
 
-        if row is None:
+    with sqlite3.connect(DB_PATH) as conn:
+        word_id = find_saved_word(
+            conn, word, reading, entry_id
+        )
+
+        if word_id is None:
             return {
                 "word_exists": False,
                 "in_set": False,
                 "saved_hashes": []
             }
-
-        word_id = row[0]
 
         in_set = conn.execute(
             """
@@ -703,25 +785,23 @@ def load_dashboard_stats():
         ]
     }
 
-def load_word_review(word):
-    """Load SRS progress for a vocabulary word."""
+def load_word_review(word_id):
+    """Load SRS progress using the internal vocabulary ID."""
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
 
         row = conn.execute(
             """
-            SELECT wr.*
-            FROM word_reviews AS wr
-            JOIN words AS w ON wr.word_id = w.id
-            WHERE w.word = ?
+            SELECT *
+            FROM word_reviews
+            WHERE word_id = ?
             """,
-            (word,)
+            (word_id,)
         ).fetchone()
 
         return dict(row) if row else None
 
-
-def rate_word(word, rating):
+def rate_word(word_id, rating):
     """Update a word's review progress using FSRS."""
 
     rating_map = {
@@ -733,7 +813,7 @@ def rate_word(word, rating):
     if rating not in rating_map:
         raise ValueError(f"Invalid rating: {rating}")
 
-    previous = load_word_review(word)
+    previous = load_word_review(word_id)
     now = datetime.now(timezone.utc)
 
     scheduler = Scheduler()
@@ -780,7 +860,7 @@ def rate_word(word, rating):
             )
             SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?
             FROM words
-            WHERE word = ?
+            WHERE id = ?
             ON CONFLICT(word_id) DO UPDATE SET
                 due_at = excluded.due_at,
                 stability = excluded.stability,
@@ -801,7 +881,7 @@ def rate_word(word, rating):
             state,
             card.to_json(),
             json.dumps(history),
-            word,
+            word_id,
         ))
 
     return card.due

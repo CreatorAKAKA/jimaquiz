@@ -7,6 +7,7 @@ import VocabularyBadges from './VocabularyBadges'
 
 
 type SetWord = {
+  id: number
   word: string
   reading: string
   entry_id: number | null
@@ -20,6 +21,7 @@ type SetWord = {
     sentence: string
     surface: string
   }[]
+  last_reviewed_at: string | null
   due_at: string | null
   review_state: string
 }
@@ -585,13 +587,14 @@ function SetPage({setId, title, onBack, onStudy, navigate}: SetPageProps) {
                   <th>Reading</th>
                   <th>Meaning</th>
                   <th>Date Added</th>
+                  <th>Last Reviewed</th>
                   <th>Next Review</th>
                 </tr>
               </thead>
 
               <tbody>
                 {words.map((word) => (
-                  <tr key={word.word}>
+                  <tr key={word.id}>
                     <td>
                       
                         
@@ -631,7 +634,9 @@ function SetPage({setId, title, onBack, onStudy, navigate}: SetPageProps) {
                     <td className="set-word-due">
                       {formatAddedDate(word.added_at)}
                     </td>
-
+                    <td className="set-word-due">
+                      {formatAddedDate(word.last_reviewed_at)}
+                    </td>
                     <td className="set-word-due">
                       {formatDueDate(word.due_at, now)}
                     </td>

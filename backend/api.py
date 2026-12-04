@@ -54,8 +54,8 @@ def get_words():
     now = datetime.now(timezone.utc)
     due_words = []
 
-    for word, info in word_bank.items():
-        review = load_word_review(word)
+    for word_id, info in word_bank.items():
+        review = load_word_review(word_id)
 
         if review and review["due_at"]:
             due_at = datetime.fromisoformat(review["due_at"])
@@ -64,7 +64,9 @@ def get_words():
                 continue
 
         due_words.append({
-            "word": word,
+            "id": word_id,
+            "word": info["word"],
+            "entry_id": info["entry_id"],
             "reading": info["reading"],
             "meanings": info["meanings"],
             "contexts": [
@@ -191,7 +193,7 @@ def get_dashboard():
     return load_dashboard_stats()
 
 class RatingRequest(BaseModel):
-    word: str
+    word_id: int
     rating: str
 
 
@@ -200,7 +202,7 @@ def submit_rating(request: RatingRequest):
     if request.rating not in ("Not yet", "Only just", "Easy"):
         return {"error": "Invalid rating"}
 
-    rate_word(request.word, request.rating)
+    rate_word(request.word_id, request.rating)
 
     return {"success": True}
 
@@ -288,9 +290,10 @@ def get_set_vocabulary(set_id: int):
 
     with sqlite3.connect(INDEX_PATH) as db:
         for word in words:
-            review = load_word_review(word["word"])
+            review = load_word_review(word["id"])
 
             word["due_at"] = review["due_at"] if review else None
+            word["last_reviewed_at"] = review["last_reviewed_at"] if review else None
             word["review_state"] = review["state"] if review else "new"
 
             entry_id = word["entry_id"]
@@ -325,7 +328,7 @@ def get_collection_set_words(set_id: int):
     due_words = []
 
     for word in words:
-        review = load_word_review(word["word"])
+        review = load_word_review(word["id"])
 
         if review and review["due_at"]:
             due_at = datetime.fromisoformat(review["due_at"])
@@ -510,7 +513,7 @@ async def save_created_vocabulary(
             detail="Empty screenshot"
         )
 
-    save_flashcard(
+    word_id = save_flashcard(
         request.word,
         request.reading,
         request.meanings,
@@ -519,7 +522,7 @@ async def save_created_vocabulary(
         request.surface
     )
 
-    add_word_to_set(request.word, request.set_id)
+    add_word_to_set(word_id, request.set_id)
 
     return {
         "success": True,
@@ -585,7 +588,9 @@ def create_collection_set(request: CreateSetRequest):
 
 
 class VocabularyStatusItem(BaseModel):
+    key: str
     word: str
+    reading: str
     image_hashes: list[str]
 
 
@@ -613,8 +618,9 @@ def get_vocabulary_status(request: VocabularyStatusRequest):
     statuses = {}
 
     for item in request.items:
-        statuses[item.word] = check_vocabulary_status(
+        statuses[item.key] = check_vocabulary_status(
             item.word,
+            item.reading,
             request.set_id,
             item.image_hashes
         )

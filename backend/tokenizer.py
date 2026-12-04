@@ -17,12 +17,20 @@ def extract_vocabulary(text):
             continue
         pos = token.part_of_speech()[0]
 
-        if pos in ("名詞", "動詞", "形容詞", "形状詞", "代名詞"):
+        if pos in ("名詞", "動詞", "形容詞", "形状詞", "代名詞", "副詞"):
             dictionary_form = token.dictionary_form()
 
-            if dictionary_form not in seen_words:
+            if token.surface() == dictionary_form:
+                dictionary_reading = token.reading_form()
+            else:
                 new_tokens = analyzer.tokenize(dictionary_form)
-                dictionary_reading = new_tokens[0].reading_form()
+                dictionary_reading = "".join(
+                    t.reading_form() for t in new_tokens
+                )
+
+            key = (dictionary_form, dictionary_reading)
+
+            if key not in seen_words:
 
                 original = token.surface()
                 if pos == "動詞":
@@ -51,7 +59,7 @@ def extract_vocabulary(text):
                     "dictionary": dictionary_form,
                     "reading": dictionary_reading
                 }   
-                seen_words[dictionary_form] = entry
+                seen_words[key] = entry
                 vocabulary.append(entry)
     return vocabulary
 
