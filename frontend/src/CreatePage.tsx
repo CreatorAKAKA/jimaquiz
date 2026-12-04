@@ -132,6 +132,32 @@ function CreatePage() {
     })
   }
 
+  useEffect(() => {
+    function handlePaste(event: ClipboardEvent) {
+      const files = event.clipboardData?.files
+
+      if (!files || files.length === 0) return
+
+      const images = new DataTransfer()
+
+      Array.from(files).forEach(file => {
+        if (file.type.startsWith('image/')) {
+          images.items.add(file)
+        }
+      })
+
+      if (images.files.length === 0) return
+
+      event.preventDefault()
+      void handleUpload(images.files)
+    }
+
+    window.addEventListener('paste', handlePaste)
+
+    return () => {
+      window.removeEventListener('paste', handlePaste)
+    }
+  })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -493,7 +519,7 @@ function CreatePage() {
   return (
     <div className="create-page">
       <h1>Create 🌸</h1>
-      <p>Upload anime screenshots to extract Japanese vocabulary.</p>
+      <p>Upload or paste screenshots (⌘ + V) to extract Japanese vocabulary.</p>
 
       <input
         type="file"
