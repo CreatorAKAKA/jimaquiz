@@ -1,4 +1,3 @@
-
 import './ProgressBadges.css'
 
 export type SetProgress = {
@@ -7,22 +6,51 @@ export type SetProgress = {
   new: number
 }
 
+export type MasteryFilter = keyof SetProgress
+
 type ProgressBadgesProps = {
   progress?: SetProgress | null
+  activeFilter?: MasteryFilter | null
+  onFilterChange?: (filter: MasteryFilter | null) => void
 }
 
-function ProgressBadges({ progress }: ProgressBadgesProps) {
+function ProgressBadges({
+  progress,
+  activeFilter,
+  onFilterChange,
+}: ProgressBadgesProps) {
+  const badges: {
+    key: MasteryFilter
+    label: string
+  }[] = [
+    { key: 'mastered', label: '完璧' },
+    { key: 'learning', label: 'まだ' },
+    { key: 'new', label: '全然' },
+  ]
+
   return (
     <div className="progress-badges">
-      <span className="progress-badge mastered">
-        完璧 {progress?.mastered ?? '—'}
-      </span>
-      <span className="progress-badge learning">
-        まだ {progress?.learning ?? '—'}
-      </span>
-      <span className="progress-badge new">
-        全然 {progress?.new ?? '—'}
-      </span>
+      {badges.map(({ key, label }) =>
+        onFilterChange ? (
+          <button
+            key={key}
+            type="button"
+            className={`progress-badge ${key} clickable ${
+              activeFilter === key ? 'active' : ''
+            }`}
+            aria-pressed={activeFilter === key}
+            onClick={() =>
+              onFilterChange(activeFilter === key ? null : key)
+            }
+          >
+            {label} {progress?.[key] ?? '—'}
+          </button>
+        ) : (
+          <span key={key} className={`progress-badge ${key}`}>
+            {label} {progress?.[key] ?? '—'}
+          </span>
+        )
+      )}
     </div>
   )
 }

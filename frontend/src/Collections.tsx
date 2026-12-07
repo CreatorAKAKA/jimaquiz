@@ -67,7 +67,7 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
         .catch((error) => {
         console.error('Could not load collection progress:', error)
         })
-    }, [groups])
+    }, [groups, pathname])
 
   
   

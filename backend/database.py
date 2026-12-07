@@ -621,6 +621,95 @@ def remove_word_from_set(word_id, set_id):
 
         return cursor.rowcount > 0
 
+def bulk_update_set_words(
+    source_set_id,
+    word_ids,
+    action,
+    target_set_id=None
+):
+    """Modify collection memberships while preserving vocabulary."""
+    requested = set(word_ids)
+
+    if not requested:
+        raise ValueError("No vocabulary selected")
+
+    if action not in ("copy", "move", "remove"):
+        raise ValueError("Invalid action")
+
+    if action in ("copy", "move"):
+        if target_set_id is None:
+            raise ValueError("Target set is required")
+
+        if target_set_id == source_set_id:
+            raise ValueError("Target set must be different")
+
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("BEGIN IMMEDIATE")
+
+        valid_sets = {
+            row[0]
+            for row in conn.execute(
+                "SELECT id FROM collection_sets"
+            ).fetchall()
+        }
+
+        if source_set_id not in valid_sets:
+            raise ValueError("Source set does not exist")
+
+        if action in ("copy", "move"):
+            if target_set_id not in valid_sets:
+                raise ValueError("Target set does not exist")
+
+        existing = {
+            row[0]
+            for row in conn.execute("""
+                SELECT word_id
+                FROM set_words
+                WHERE set_id = ?
+            """, (source_set_id,)).fetchall()
+        }
+
+        if not requested.issubset(existing):
+            raise ValueError(
+                "Some vocabulary is not in the source set"
+            )
+
+        added = 0
+        removed = 0
+
+        if action in ("copy", "move"):
+            added_at = datetime.now(timezone.utc).isoformat()
+
+            cursor = conn.executemany("""
+                INSERT OR IGNORE INTO set_words
+                    (set_id, word_id, added_at)
+                VALUES (?, ?, ?)
+            """, [
+                (target_set_id, word_id, added_at)
+                for word_id in requested
+            ])
+
+            added = cursor.rowcount
+
+        if action in ("move", "remove"):
+            cursor = conn.executemany("""
+                DELETE FROM set_words
+                WHERE set_id = ? AND word_id = ?
+            """, [
+                (source_set_id, word_id)
+                for word_id in requested
+            ])
+
+            removed = cursor.rowcount
+
+        return {
+            "action": action,
+            "selected": len(requested),
+            "added": added,
+            "removed": removed
+        }
+
 def update_dictionary_memberships(
     entry_id, word, reading, meanings, set_ids
 ):

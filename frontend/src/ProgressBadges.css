@@ -34,3 +34,35 @@
   background: rgba(230, 166, 181, 0.10);
   border: 1px solid rgba(230, 166, 181, 0.45);
 }
+
+.progress-badge.clickable {
+  cursor: pointer;
+  font-family: inherit;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.progress-badge.clickable.mastered {
+  background: rgba(143, 197, 164, 0.08);
+}
+
+.progress-badge.clickable.learning {
+  background: rgba(217, 183, 124, 0.08);
+}
+
+.progress-badge.clickable.new {
+  background: rgba(220, 154, 169, 0.08);
+}
+
+.progress-badge.clickable:hover {
+  box-shadow: 0 0 8px currentColor;
+}
+
+.progress-badge.clickable.active {
+  border-color: currentColor;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.progress-badge.clickable:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

@@ -11,6 +11,8 @@ from database import create_group, create_set, check_vocabulary_status
 from database import load_dashboard_stats
 from database import load_dictionary_status, remove_word_from_set
 from database import update_dictionary_memberships
+from database import bulk_update_set_words
+from typing import Literal
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from datetime import datetime, timezone
 from pydantic import BaseModel
@@ -787,3 +789,28 @@ def get_vocabulary_status(request: VocabularyStatusRequest):
         )
 
     return {"statuses": statuses}
+
+class BulkVocabularyRequest(BaseModel):
+    word_ids: list[int]
+    action: Literal["copy", "move", "remove"]
+    target_set_id: int | None = None
+
+
+@app.post("/api/collections/sets/{set_id}/bulk")
+def bulk_vocabulary_update(
+    set_id: int,
+    request: BulkVocabularyRequest
+):
+    try:
+        return bulk_update_set_words(
+            source_set_id=set_id,
+            word_ids=request.word_ids,
+            action=request.action,
+            target_set_id=request.target_set_id
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        ) from error
