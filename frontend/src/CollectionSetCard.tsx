@@ -1,5 +1,5 @@
-
 import ProgressBadges, { type SetProgress } from './ProgressBadges'
+import CollectionContextMenu from './CollectionContextMenu'
 
 type CollectionSetCardProps = {
   title: string
@@ -8,6 +8,9 @@ type CollectionSetCardProps = {
   onOpen?: () => void
   className?: string
   preview?: boolean
+  onRename?: () => void
+  onMove?: () => void
+  onDelete?: () => void
 }
 
 function CollectionSetCard({
@@ -17,9 +20,20 @@ function CollectionSetCard({
   onOpen,
   className = '',
   preview = false,
+  onRename,
+  onMove,
+  onDelete,
 }: CollectionSetCardProps) {
   return (
     <div className={`collection-card ${className}`}>
+      {!preview && onRename && onDelete && (
+        <CollectionContextMenu
+          onRename={onRename}
+          onMove={onMove}
+          onDelete={onDelete}
+        />
+      )}
+
       <div className="set-card-main">
         <div
           className="set-thumbnail"
@@ -30,11 +44,23 @@ function CollectionSetCard({
           style={{ cursor: preview ? 'default' : 'pointer' }}
         >
           {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt=""
-              className="set-thumbnail-image"
-            />
+            <>
+              <img
+                key={imageUrl}
+                src={imageUrl}
+                alt=""
+                className="set-thumbnail-image"
+                onLoad={(event) => {
+                  event.currentTarget.style.display = 'block'
+                  event.currentTarget.nextElementSibling?.setAttribute('hidden', '')
+                }}
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none'
+                  event.currentTarget.nextElementSibling?.removeAttribute('hidden')
+                }}
+              />
+              <span key={`fallback-${imageUrl}`} hidden>🌸</span>
+            </>
           ) : (
             <span>🌸</span>
           )}

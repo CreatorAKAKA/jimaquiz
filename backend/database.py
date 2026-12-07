@@ -442,18 +442,21 @@ def delete_context(word_id, image_id):
 
 
 
-def create_group(name):
+def create_group(name, strict=False):
     """Create a new collection group and return its ID."""
     name = name.strip()
 
     if not name:
-        return None
+        raise ValueError("Collection name cannot be empty")
 
     with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
+        cursor = conn.execute(
             "INSERT OR IGNORE INTO collection_groups (name) VALUES (?)",
             (name,)
         )
+
+        if strict and cursor.rowcount == 0:
+            raise ValueError("A collection with this name already exists")
 
         row = conn.execute(
             "SELECT id FROM collection_groups WHERE name = ?",
@@ -463,25 +466,28 @@ def create_group(name):
         return row[0]
 
 
-
-
-def create_set(group_id, title):
+def create_set(group_id, title, strict=False):
     """Create a new set and return its ID."""
     title = title.strip()
 
     if not title:
-        return None
+        raise ValueError("Set name cannot be empty")
 
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
 
-        conn.execute(
+        cursor = conn.execute(
             """
             INSERT OR IGNORE INTO collection_sets (group_id, title)
             VALUES (?, ?)
             """,
             (group_id, title)
         )
+
+        if strict and cursor.rowcount == 0:
+            raise ValueError(
+                "A set with this name already exists in this collection"
+            )
 
         row = conn.execute(
             """
@@ -527,37 +533,115 @@ def load_groups():
         return result
 
 def delete_set(set_id):
-    """Delete a collection set without deleting vocabulary."""
+    """Delete a set without deleting vocabulary."""
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute(
+
+        cursor = conn.execute(
             "DELETE FROM collection_sets WHERE id = ?",
             (set_id,)
         )
 
+        if cursor.rowcount == 0:
+            raise ValueError("Set not found")
+
+
 def rename_set(set_id, new_title):
     """Rename an existing set."""
+    new_title = new_title.strip()
+
+    if not new_title:
+        raise ValueError("Set name cannot be empty")
+
     with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            UPDATE collection_sets
-            SET title = ?
-            WHERE id = ?
-            """,
-            (new_title, set_id)
-        )
+        try:
+            cursor = conn.execute(
+                """
+                UPDATE collection_sets
+                SET title = ?
+                WHERE id = ?
+                """,
+                (new_title, set_id)
+            )
+        except sqlite3.IntegrityError as error:
+            raise ValueError(
+                "A set with this name already exists in this collection"
+            ) from error
+
+        if cursor.rowcount == 0:
+            raise ValueError("Set not found")
+
 
 def move_set(set_id, new_group_id):
-    """Move a set to another deck."""
+    """Move a set to another collection."""
     with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            UPDATE collection_sets
-            SET group_id = ?
-            WHERE id = ?
-            """,
-            (new_group_id, set_id)
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("BEGIN IMMEDIATE")
+
+        group = conn.execute(
+            "SELECT id FROM collection_groups WHERE id = ?",
+            (new_group_id,)
+        ).fetchone()
+
+        if group is None:
+            raise ValueError("Destination collection not found")
+
+        try:
+            cursor = conn.execute(
+                """
+                UPDATE collection_sets
+                SET group_id = ?
+                WHERE id = ?
+                """,
+                (new_group_id, set_id)
+            )
+        except sqlite3.IntegrityError as error:
+            raise ValueError(
+                "A set with this name already exists in the destination"
+            ) from error
+
+        if cursor.rowcount == 0:
+            raise ValueError("Set not found")
+
+
+def rename_group(group_id, new_name):
+    """Rename an existing collection."""
+    new_name = new_name.strip()
+
+    if not new_name:
+        raise ValueError("Collection name cannot be empty")
+
+    with sqlite3.connect(DB_PATH) as conn:
+        try:
+            cursor = conn.execute(
+                """
+                UPDATE collection_groups
+                SET name = ?
+                WHERE id = ?
+                """,
+                (new_name, group_id)
+            )
+        except sqlite3.IntegrityError as error:
+            raise ValueError(
+                "A collection with this name already exists"
+            ) from error
+
+        if cursor.rowcount == 0:
+            raise ValueError("Collection not found")
+
+
+def delete_group(group_id):
+    """Delete a collection and its sets without deleting vocabulary."""
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+
+        cursor = conn.execute(
+            "DELETE FROM collection_groups WHERE id = ?",
+            (group_id,)
         )
+
+        if cursor.rowcount == 0:
+            raise ValueError("Collection not found")
 
 
 def add_word_to_set(word_id, set_id):

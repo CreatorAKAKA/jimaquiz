@@ -1,9 +1,14 @@
-
 import { useEffect, useState } from 'react'
 import './Collections.css'
 import SetPage from './SetPage'
 import ProgressBadges, { type SetProgress } from './ProgressBadges'
 import CollectionPage from './CollectionPage'
+import CollectionContextMenu from './CollectionContextMenu'
+import CollectionRenameModal from './CollectionRenameModal'
+import CollectionMoveModal from './CollectionMoveModal'
+import CollectionDeleteModal from './CollectionDeleteModal'
+import CollectionCreateModal from './CollectionCreateModal'
+
 
 type CollectionSet = {
   id: number
@@ -29,6 +34,27 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [setProgress, setSetProgress] = useState<Record<number, SetProgress>>({})
+  const [renameTarget, setRenameTarget] = useState<{
+    type: 'set' | 'group'
+    id: number
+    name: string
+  } | null>(null)
+  const [moveTarget, setMoveTarget] = useState<{
+    id: number
+    title: string
+    groupId: number
+  } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: 'set' | 'group'
+    id: number
+    name: string
+    groupId: number
+    setCount?: number
+  } | null>(null)
+  const [createTarget, setCreateTarget] = useState<{
+    type: 'set' | 'group'
+    groupId?: number
+  } | null>(null)
 
   useEffect(() => {
     fetch('http://127.0.0.1:8000/api/collections')
@@ -69,7 +95,218 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
         })
     }, [groups, pathname])
 
+
+  function handleRenameSuccess(name: string) {
+    if (!renameTarget) return
+
+    setGroups((previous) =>
+      previous.map((group) => {
+        if (renameTarget.type === 'group') {
+          return group.id === renameTarget.id
+            ? { ...group, name }
+            : group
+        }
+
+        return {
+          ...group,
+          sets: group.sets.map((set) =>
+            set.id === renameTarget.id
+              ? { ...set, title: name }
+              : set
+          ),
+        }
+      })
+    )
+
+    setRenameTarget(null)
+  }
+
+  const renameModal = renameTarget && (
+    <CollectionRenameModal
+      type={renameTarget.type}
+      id={renameTarget.id}
+      currentName={renameTarget.name}
+      onClose={() => setRenameTarget(null)}
+      onSuccess={handleRenameSuccess}
+    />
+  )
   
+  function handleMoveSuccess(targetGroupId: number) {
+    if (!moveTarget) return
+
+    const sourceGroupId = moveTarget.groupId
+
+    const movedSet = {
+      id: moveTarget.id,
+      title: moveTarget.title,
+    }
+
+    setGroups((previous) =>
+      previous.map((group) => {
+        if (group.id === sourceGroupId) {
+          return {
+            ...group,
+            sets: group.sets.filter(
+              (set) => set.id !== movedSet.id
+            ),
+          }
+        }
+
+        if (group.id === targetGroupId) {
+          return {
+            ...group,
+            sets: [...group.sets, movedSet].sort(
+              (a, b) => a.id - b.id
+            ),
+          }
+        }
+
+        return group
+      })
+    )
+
+    setPositions((previous) => ({
+      ...previous,
+      [sourceGroupId]: 0,
+      [targetGroupId]: 0,
+    }))
+
+    setAnimating((previous) => ({
+      ...previous,
+      [sourceGroupId]: false,
+      [targetGroupId]: false,
+    }))
+
+    setMoveTarget(null)
+  }
+
+  const moveModal = moveTarget && (
+    <CollectionMoveModal
+      setId={moveTarget.id}
+      title={moveTarget.title}
+      currentGroupId={moveTarget.groupId}
+      groups={groups}
+      onClose={() => setMoveTarget(null)}
+      onSuccess={handleMoveSuccess}
+    />
+  )
+
+  function handleDeleteSuccess() {
+    if (!deleteTarget) return
+
+    const target = deleteTarget
+
+    setGroups((previous) => {
+      if (target.type === 'group') {
+        return previous.filter(
+          (group) => group.id !== target.id
+        )
+      }
+
+      return previous.map((group) =>
+        group.id === target.groupId
+          ? {
+              ...group,
+              sets: group.sets.filter(
+                (set) => set.id !== target.id
+              ),
+            }
+          : group
+      )
+    })
+
+    setPositions((previous) => {
+      const updated = { ...previous }
+
+      if (target.type === 'group') {
+        delete updated[target.groupId]
+      } else {
+        updated[target.groupId] = 0
+      }
+
+      return updated
+    })
+
+    setAnimating((previous) => {
+      const updated = { ...previous }
+      delete updated[target.groupId]
+      return updated
+    })
+
+    setSetProgress((previous) => {
+      const updated = { ...previous }
+
+      if (target.type === 'set') {
+        delete updated[target.id]
+      } else {
+        const group = groups.find(
+          (group) => group.id === target.id
+        )
+
+        group?.sets.forEach((set) => {
+          delete updated[set.id]
+        })
+      }
+
+      return updated
+    })
+
+    setDeleteTarget(null)
+  }
+
+  const deleteModal = deleteTarget && (
+    <CollectionDeleteModal
+      type={deleteTarget.type}
+      id={deleteTarget.id}
+      name={deleteTarget.name}
+      setCount={deleteTarget.setCount}
+      onClose={() => setDeleteTarget(null)}
+      onSuccess={handleDeleteSuccess}
+    />
+  )
+
+  function handleCreateSuccess(id: number, name: string) {
+    if (!createTarget) return
+
+    if (createTarget.type === 'group') {
+      setGroups((previous) => [
+        ...previous,
+        {
+          id,
+          name,
+          sets: [],
+        },
+      ])
+    } else {
+      setGroups((previous) =>
+        previous.map((group) =>
+          group.id === createTarget.groupId
+            ? {
+                ...group,
+                sets: [
+                  ...group.sets,
+                  {
+                    id,
+                    title: name,
+                  },
+                ],
+              }
+            : group
+        )
+      )
+    }
+
+    setCreateTarget(null)
+  }
+
+  const createModal = createTarget && (
+    <CollectionCreateModal
+      type={createTarget.type}
+      groupId={createTarget.groupId}
+      onClose={() => setCreateTarget(null)}
+      onSuccess={handleCreateSuccess}
+    />
+  )
   
   function shuffleDeck(groupId: number, setCount: number) {
     console.log('Deck clicked:', groupId, 'Sets:', setCount, 'Animating:', animating[groupId])
@@ -118,13 +355,48 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
     if (!selectedGroup) return <p>Collection not found.</p>
 
     return (
-      <CollectionPage
-        name={selectedGroup.name}
-        sets={selectedGroup.sets}
-        progress={setProgress}
-        onBack={() => navigate('/collections')}
-        onOpenSet={(set) => navigate(`/sets/${set.id}`)}
-      />
+      <>
+        <CollectionPage
+          name={selectedGroup.name}
+          sets={selectedGroup.sets}
+          progress={setProgress}
+          onBack={() => navigate('/collections')}
+          onCreateSet={() =>
+            setCreateTarget({
+              type: 'set',
+              groupId: selectedGroup.id,
+            })
+          }
+          onOpenSet={(set) => navigate(`/sets/${set.id}`)}
+          onRenameSet={(set) =>
+            setRenameTarget({
+              type: 'set',
+              id: set.id,
+              name: set.title,
+            })
+          }
+          onMoveSet={(set) =>
+            setMoveTarget({
+              id: set.id,
+              title: set.title,
+              groupId: selectedGroup.id,
+            })
+          }
+          onDeleteSet={(set) =>
+            setDeleteTarget({
+              type: 'set',
+              id: set.id,
+              name: set.title,
+              groupId: selectedGroup.id,
+            })
+          }
+        />
+
+        {renameModal}
+        {moveModal}
+        {deleteModal}
+        {createModal}
+      </>
     )
   }
 
@@ -133,7 +405,17 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
   return (
     <div className="collections-page">
 
+      <div className="collections-page-header">
         <h2>My Collections</h2>
+
+        <button
+          type="button"
+          className="collection-create-button"
+          onClick={() => setCreateTarget({ type: 'group' })}
+        >
+          + New collection
+        </button>
+      </div>
       <p className="collections-subtitle">
         Click a card to browse its sets.
       </p>
@@ -147,12 +429,33 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
 
           return (
             <div className="deck-container" key={group.id}>
-                <button
+                <div className="deck-header">
+                  <button
                     className="deck-label"
                     onClick={() => navigate(`/collections/${group.id}`)}
-                    >
+                  >
                     {group.name}
-                    </button>
+                  </button>
+
+                  <CollectionContextMenu
+                    onRename={() =>
+                      setRenameTarget({
+                        type: 'group',
+                        id: group.id,
+                        name: group.name,
+                      })
+                    }
+                    onDelete={() =>
+                      setDeleteTarget({
+                        type: 'group',
+                        id: group.id,
+                        name: group.name,
+                        groupId: group.id,
+                        setCount: group.sets.length,
+                      })
+                    }
+                  />
+                </div>
                 <div className={`deck-animation-wrapper ${
                 animating[group.id] ? 'is-shuffling' : ''
                 }`}>
@@ -305,6 +608,10 @@ function Collections({ onStudySet, pathname, navigate }: CollectionsProps) {
           )
         })}
       </div>
+
+      {renameModal}
+      {deleteModal}
+      {createModal}
     </div>
   )
 }

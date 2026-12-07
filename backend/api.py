@@ -12,6 +12,13 @@ from database import load_dashboard_stats
 from database import load_dictionary_status, remove_word_from_set
 from database import update_dictionary_memberships
 from database import bulk_update_set_words
+from database import (
+    rename_set,
+    move_set,
+    delete_set,
+    rename_group,
+    delete_group
+)
 from typing import Literal
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from datetime import datetime, timezone
@@ -40,7 +47,7 @@ app.add_middleware(
       "http://127.0.0.1:5173",
     ],
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -696,11 +703,12 @@ def save_dictionary_memberships(
 
 class CreateGroupRequest(BaseModel):
     name: str
-
+    strict: bool = False
 
 class CreateSetRequest(BaseModel):
     group_id: int
     title: str
+    strict: bool = False
 
 
 @app.post("/api/collections/groups")
@@ -713,7 +721,13 @@ def create_collection_group(request: CreateGroupRequest):
             detail="Collection name cannot be empty"
         )
 
-    group_id = create_group(name)
+    try:
+        group_id = create_group(name, strict=request.strict)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
     return {
         "success": True,
@@ -740,7 +754,17 @@ def create_collection_set(request: CreateSetRequest):
             detail="Collection not found"
         )
 
-    set_id = create_set(request.group_id, title)
+    try:
+        set_id = create_set(
+            request.group_id,
+            title,
+            strict=request.strict
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
     return {
         "success": True,
@@ -814,3 +838,58 @@ def bulk_vocabulary_update(
             status_code=400,
             detail=str(error)
         ) from error
+
+
+class RenameSetRequest(BaseModel):
+    title: str
+
+class MoveSetRequest(BaseModel):
+    group_id: int
+
+class RenameGroupRequest(BaseModel):
+    name: str
+
+
+@app.patch("/api/collections/sets/{set_id}/rename")
+def rename_collection_set(set_id: int, request: RenameSetRequest):
+    try:
+        rename_set(set_id, request.title)
+        return {"success": True}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.patch("/api/collections/sets/{set_id}/move")
+def move_collection_set(set_id: int, request: MoveSetRequest):
+    try:
+        move_set(set_id, request.group_id)
+        return {"success": True}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.delete("/api/collections/sets/{set_id}")
+def delete_collection_set(set_id: int):
+    try:
+        delete_set(set_id)
+        return {"success": True}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.patch("/api/collections/groups/{group_id}/rename")
+def rename_collection_group(group_id: int, request: RenameGroupRequest):
+    try:
+        rename_group(group_id, request.name)
+        return {"success": True}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.delete("/api/collections/groups/{group_id}")
+def delete_collection_group(group_id: int):
+    try:
+        delete_group(group_id)
+        return {"success": True}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
