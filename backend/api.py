@@ -9,6 +9,11 @@ from database import save_flashcard, add_word_to_set, save_word
 from database import init_db, load_flashcards, rate_word, load_word_review, load_groups, load_set_words, load_set_progress
 from database import create_group, create_set, check_vocabulary_status
 from database import load_dashboard_stats
+from kanjidex import (
+    init_kanjidex,
+    load_kanjidex,
+    import_strokle_history
+)
 from database import load_dictionary_status, remove_word_from_set
 from database import update_dictionary_memberships
 from database import bulk_update_set_words
@@ -52,6 +57,7 @@ app.add_middleware(
 )
 
 init_db()
+init_kanjidex()
 
 
 @lru_cache(maxsize=1)
@@ -893,3 +899,35 @@ def delete_collection_group(group_id: int):
         return {"success": True}
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+class StrokleGameRecord(BaseModel):
+    id: str
+    target: str
+    won: bool
+    guessedKanji: list[str] | None = None
+    hintsUsed: int
+    autoFilterUsed: bool = False
+    jlptFilterUsed: bool = False
+    completedAt: int
+
+
+class StrokleImportRequest(BaseModel):
+    games: list[StrokleGameRecord]
+
+
+@app.get("/api/kanjidex")
+def get_kanjidex():
+    return load_kanjidex()
+
+
+@app.post("/api/kanjidex/strokle/import")
+def import_strokle(request: StrokleImportRequest):
+    imported = import_strokle_history([
+        game.model_dump()
+        for game in request.games
+    ])
+
+    return {
+        "imported": imported,
+        "received": len(request.games)
+    }

@@ -235,3 +235,4 @@ frontend/dist/
 
 # macOS
 .DS_Store
+/data/kanjidic2.xml.gz

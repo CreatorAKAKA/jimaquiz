@@ -8,6 +8,7 @@ import Strokle from './strokle/src/Strokle'
 import Navbar from './Navbar'
 import Dashboard from './Dashboard'
 import Dictionary from './Dictionary'
+import { syncStrokleHistory } from './kanjidexSync'
 
 type Vocabulary = {
   id: number
@@ -66,6 +67,31 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    const synchronize = () => {
+      syncStrokleHistory().catch(error => {
+        console.error('KanjiDex synchronization failed', error)
+      })
+    }
+
+    window.addEventListener(
+      'strokle:game-completed',
+      synchronize
+    )
+
+    window.addEventListener('online', synchronize)
+
+    synchronize()
+
+    return () => {
+      window.removeEventListener(
+        'strokle:game-completed',
+        synchronize
+      )
+
+      window.removeEventListener('online', synchronize)
+    }
+  }, [])
 
   useEffect(() => {
     fetch('http://127.0.0.1:8000/api/words')
