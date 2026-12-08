@@ -30,7 +30,8 @@ DEFAULT_PROFILE = "local"
 
 XP_SCALE = 10
 
-STROKLE_USE_XP = 10
+STROKLE_USE_XP = 30
+STROKLE_COMPONENT_XP = 10
 STROKLE_SOLVE_XP = 20
 STROKLE_BLIND_XP = 30
 STROKLE_WIN_XP = 50
@@ -163,6 +164,92 @@ def update_kanji_progress(
         timestamp
     ))
 
+def award_strokle_component_xp(
+    conn,
+    profile_id,
+    game,
+    timestamp
+):
+    counts = game.get("componentMatchCounts") or {}
+
+    for kanji in set(game.get("guessedKanji") or []):
+        if kanji not in counts:
+            continue
+
+        count = counts[kanji]
+
+        if not isinstance(count, int) or count < 0:
+            continue
+
+        cursor = conn.execute("""
+            INSERT OR IGNORE INTO kanji_events (
+                profile_id,
+                source,
+                event_id,
+                payload,
+                created_at
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            profile_id,
+            "strokle_component",
+            f'{game["id"]}:{kanji}',
+            json.dumps({
+                "kanji": kanji,
+                "matches": count
+            }, ensure_ascii=False),
+            timestamp
+        ))
+
+        if cursor.rowcount == 0:
+            continue
+
+        if count > 0:
+            update_kanji_progress(
+                conn,
+                profile_id,
+                kanji,
+                timestamp,
+                xp_units=count * STROKLE_COMPONENT_XP
+            )
+
+def migrate_strokle_use_xp():
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+
+        profiles = conn.execute("""
+            SELECT DISTINCT profile_id
+            FROM kanji_events
+            WHERE source = 'strokle'
+        """).fetchall()
+
+        for (profile_id,) in profiles:
+            cursor = conn.execute("""
+                INSERT OR IGNORE INTO kanji_events (
+                    profile_id,
+                    source,
+                    event_id,
+                    payload,
+                    created_at
+                )
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                profile_id,
+                "migration",
+                "strokle_use_xp_v2",
+                "{}",
+                datetime.now(timezone.utc).isoformat()
+            ))
+
+            if cursor.rowcount == 0:
+                continue
+
+            conn.execute("""
+                UPDATE kanji_progress
+                SET xp_units = xp_units + uses * 20
+                WHERE profile_id = ?
+            """, (profile_id,))
+
 def import_strokle_history(
     games,
     profile_id=DEFAULT_PROFILE
@@ -194,6 +281,13 @@ def import_strokle_history(
                 json.dumps(game, ensure_ascii=False),
                 timestamp
             ))
+
+            award_strokle_component_xp(
+                conn,
+                profile_id,
+                game,
+                timestamp
+            )
 
             if cursor.rowcount == 0:
                 continue

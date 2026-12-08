@@ -15,6 +15,7 @@ from kanjidex import (
     import_strokle_history,
     load_hotbar,
     save_hotbar,
+    migrate_strokle_use_xp,
 )
 from database import load_dictionary_status, remove_word_from_set
 from database import update_dictionary_memberships
@@ -60,6 +61,7 @@ app.add_middleware(
 
 init_db()
 init_kanjidex()
+migrate_strokle_use_xp()
 
 
 @lru_cache(maxsize=1)
@@ -907,6 +909,7 @@ class StrokleGameRecord(BaseModel):
     target: str
     won: bool
     guessedKanji: list[str] | None = None
+    componentMatchCounts: dict[str, int] | None = None
     hintsUsed: int
     autoFilterUsed: bool = False
     jlptFilterUsed: bool = False
