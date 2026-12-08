@@ -1,6 +1,6 @@
 
 import CollectionSetCard from './CollectionSetCard'
-import type { SetProgress } from './ProgressBadges'
+import type { SetProgress } from '../../components/ProgressBadges'
 import './Collections.css'
 
 type CollectionSet = {

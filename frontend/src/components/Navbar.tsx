@@ -17,6 +17,7 @@ export default function Navbar({
     { label: 'Review', path: '/review' },
     { label: 'Dictionary', path: '/dictionary' },
     { label: 'Collections', path: '/collections' },
+    { label: 'KanjiDex', path: '/kanjidex' },
     { label: 'Strokle', path: '/strokle' }
   ]
 

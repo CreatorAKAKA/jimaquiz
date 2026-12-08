@@ -12,7 +12,9 @@ from database import load_dashboard_stats
 from kanjidex import (
     init_kanjidex,
     load_kanjidex,
-    import_strokle_history
+    import_strokle_history,
+    load_hotbar,
+    save_hotbar,
 )
 from database import load_dictionary_status, remove_word_from_set
 from database import update_dictionary_memberships
@@ -931,3 +933,22 @@ def import_strokle(request: StrokleImportRequest):
         "imported": imported,
         "received": len(request.games)
     }
+
+class HotbarUpdateRequest(BaseModel):
+    slots: list[str | None]
+
+
+@app.get("/api/kanjidex/hotbar")
+def get_hotbar():
+    return load_hotbar()
+
+
+@app.post("/api/kanjidex/hotbar")
+def update_hotbar(request: HotbarUpdateRequest):
+    try:
+        return save_hotbar(request.slots)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )

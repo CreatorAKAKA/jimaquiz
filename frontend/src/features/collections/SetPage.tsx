@@ -5,10 +5,10 @@ import './SetPage.css'
 import ProgressBadges, {
   type SetProgress,
   type MasteryFilter,
-} from './ProgressBadges'
-import VocabularyBadges from './VocabularyBadges'
-import type { CollectionGroup } from './useDictionaryFlashcards'
-import './FlashcardModal.css'
+} from '../../components/ProgressBadges'
+import VocabularyBadges from '../../components/VocabularyBadges'
+import type { CollectionGroup } from '../dictionary/useDictionaryFlashcards'
+import '../flashcards/FlashcardModal.css'
 
 
 type SetWord = {

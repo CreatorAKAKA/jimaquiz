@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './Collections.css'
 import SetPage from './SetPage'
-import ProgressBadges, { type SetProgress } from './ProgressBadges'
+import ProgressBadges, { type SetProgress } from '../../components/ProgressBadges'
 import CollectionPage from './CollectionPage'
 import CollectionContextMenu from './CollectionContextMenu'
 import CollectionRenameModal from './CollectionRenameModal'

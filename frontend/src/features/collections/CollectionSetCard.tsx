@@ -1,4 +1,4 @@
-import ProgressBadges, { type SetProgress } from './ProgressBadges'
+import ProgressBadges, { type SetProgress } from '../../components/ProgressBadges'
 import CollectionContextMenu from './CollectionContextMenu'
 
 type CollectionSetCardProps = {

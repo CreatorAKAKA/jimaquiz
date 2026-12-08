@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import './Dashboard.css'
-import { getStats } from './strokle/src/strokleStats'
+import { getStats } from '../../strokle/src/strokleStats'
 
 type DashboardStats = {
   total_words: number

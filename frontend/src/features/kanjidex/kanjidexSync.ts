@@ -1,4 +1,4 @@
-import { getGameHistory } from './strokle/src/strokleStats'
+import { getGameHistory } from '../../strokle/src/strokleStats'
 
 const API_URL = 'http://127.0.0.1:8000'
 

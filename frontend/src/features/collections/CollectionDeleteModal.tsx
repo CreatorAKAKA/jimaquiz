@@ -1,27 +1,29 @@
 import { useEffect, useState } from 'react'
-import './FlashcardModal.css'
+import '../flashcards/FlashcardModal.css'
 import './Collections.css'
 
-type CollectionRenameModalProps = {
+type CollectionDeleteModalProps = {
   type: 'set' | 'group'
   id: number
-  currentName: string
+  name: string
+  setCount?: number
   onClose: () => void
-  onSuccess: (name: string) => void
+  onSuccess: () => void
 }
 
-function CollectionRenameModal({
+function CollectionDeleteModal({
   type,
   id,
-  currentName,
+  name,
+  setCount = 0,
   onClose,
   onSuccess,
-}: CollectionRenameModalProps) {
-  const [name, setName] = useState(currentName)
+}: CollectionDeleteModalProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const isSet = type === 'set'
+  const itemType = isSet ? 'set' : 'collection'
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -37,41 +39,31 @@ function CollectionRenameModal({
     }
   }, [busy, onClose])
 
-  async function handleRename() {
-    const trimmedName = name.trim()
-
-    if (!trimmedName || busy) return
+  async function handleDelete() {
+    if (busy) return
 
     setBusy(true)
     setError('')
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/collections/${isSet ? 'sets' : 'groups'}/${id}/rename`,
+        `http://127.0.0.1:8000/api/collections/${isSet ? 'sets' : 'groups'}/${id}`,
         {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(
-            isSet
-              ? { title: trimmedName }
-              : { name: trimmedName }
-          ),
+          method: 'DELETE',
         }
       )
 
       if (!response.ok) {
         const data = await response.json()
-        throw new Error(data.detail || 'Could not rename')
+        throw new Error(data.detail || 'Could not delete')
       }
 
-      onSuccess(trimmedName)
+      onSuccess()
     } catch (error) {
       setError(
         error instanceof Error
           ? error.message
-          : 'Could not rename'
+          : 'Could not delete'
       )
     } finally {
       setBusy(false)
@@ -85,20 +77,16 @@ function CollectionRenameModal({
         if (!busy) onClose()
       }}
     >
-      <form
+      <div
         className="flashcard-modal collection-management-modal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="collection-rename-title"
+        aria-labelledby="collection-delete-title"
         onClick={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
-          event.preventDefault()
-          handleRename()
-        }}
       >
         <div className="flashcard-modal-header">
-          <h2 id="collection-rename-title">
-            Rename {isSet ? 'set' : 'collection'}
+          <h2 id="collection-delete-title">
+            Delete {itemType}
           </h2>
 
           <button
@@ -112,20 +100,22 @@ function CollectionRenameModal({
           </button>
         </div>
 
-        <label className="collection-management-field">
-          {isSet ? 'Set name' : 'Collection name'}
+        <p className="collection-delete-message">
+          Are you sure you want to delete <strong>{name}</strong>?
+        </p>
 
-          <input
-            autoFocus
-            value={name}
-            disabled={busy}
-            onChange={(event) => {
-              setName(event.target.value)
-              setError('')
-            }}
-            onFocus={(event) => event.target.select()}
-          />
-        </label>
+        {!isSet && setCount > 0 && (
+          <div className="collection-delete-warning">
+            This will also delete all {setCount}{' '}
+            {setCount === 1 ? 'set' : 'sets'} in this collection.
+          </div>
+        )}
+
+        <p className="collection-management-note">
+          Your vocabulary, screenshot contexts, and study
+          progress will be preserved. This action cannot
+          be undone.
+        </p>
 
         {error && (
           <p className="flashcard-error" role="alert">
@@ -136,6 +126,7 @@ function CollectionRenameModal({
         <div className="collection-management-actions">
           <button
             type="button"
+            autoFocus
             className="collection-management-cancel"
             disabled={busy}
             onClick={onClose}
@@ -144,20 +135,17 @@ function CollectionRenameModal({
           </button>
 
           <button
-            type="submit"
+            type="button"
             className="collection-management-confirm"
-            disabled={
-              busy ||
-              !name.trim() ||
-              name.trim() === currentName
-            }
+            disabled={busy}
+            onClick={handleDelete}
           >
-            {busy ? 'Saving...' : 'Save changes'}
+            {busy ? 'Deleting...' : `Delete ${itemType}`}
           </button>
         </div>
-      </form>
+      </div>
     </div>
   )
 }
 
-export default CollectionRenameModal
+export default CollectionDeleteModal

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import './Dictionary.css'
 import { toHiragana, isKana } from 'wanakana'
-import KanjiGlyph from './strokle/src/KanjiGlyph'
-import VocabularyBadges from './VocabularyBadges'
-import FlashcardModal from './FlashcardModal'
+import KanjiGlyph from '../../strokle/src/KanjiGlyph'
+import VocabularyBadges from '../../components/VocabularyBadges'
+import FlashcardModal from '../flashcards/FlashcardModal'
 import { useDictionaryFlashcards } from './useDictionaryFlashcards'
 
 type DictionarySense = {

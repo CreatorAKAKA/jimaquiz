@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import type {
   CollectionGroup,
   FlashcardStatus
-} from './useDictionaryFlashcards'
+} from '../dictionary/useDictionaryFlashcards'
 import './FlashcardModal.css'
 
 type FlashcardModalProps = {

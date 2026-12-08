@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import './FlashcardModal.css'
+import '../flashcards/FlashcardModal.css'
 import './Collections.css'
 
 type CollectionGroup = {

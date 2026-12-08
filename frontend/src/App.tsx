@@ -1,14 +1,15 @@
-
-import { useEffect, useState } from 'react'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import { toHiragana } from 'wanakana'
 import './App.css'
-import Collections from './Collections'
-import CreatePage from './CreatePage'
-import Strokle from './strokle/src/Strokle'
-import Navbar from './Navbar'
-import Dashboard from './Dashboard'
-import Dictionary from './Dictionary'
-import { syncStrokleHistory } from './kanjidexSync'
+import Navbar from './components/Navbar'
+import { syncStrokleHistory } from './features/kanjidex/kanjidexSync'
+
+const Collections = lazy(() => import('./features/collections/Collections'))
+const CreatePage = lazy(() => import('./features/create/CreatePage'))
+const Strokle = lazy(() => import('./strokle/src/Strokle'))
+const Dashboard = lazy(() => import('./features/dashboard/Dashboard'))
+const Dictionary = lazy(() => import('./features/dictionary/Dictionary'))
+const KanjiDex = lazy(() => import('./features/kanjidex/KanjiDex'))
 
 type Vocabulary = {
   id: number
@@ -34,6 +35,8 @@ function App() {
   const [error, setError] = useState('')
   const [, setStudyMode] = useState<'review' | 'set'>('review')
   const [, setSelectedSetId] = useState<number | null>(null)
+  const [strokleHotbar, setStrokleHotbar] =
+    useState<(string | null)[]>([])
 
 
   const [location, setLocation] = useState(
@@ -109,6 +112,35 @@ function App() {
       .catch(() => setError('Could not connect to JimaQuiz backend'))
       .finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    if (pathname !== '/strokle') return
+
+    let cancelled = false
+
+    fetch('http://127.0.0.1:8000/api/kanjidex/hotbar')
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Failed to load hotbar')
+        }
+
+        return response.json()
+      })
+      .then(data => {
+        if (!cancelled) {
+          setStrokleHotbar(
+            data.unlocked_slots > 0 ? data.slots : []
+          )
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setStrokleHotbar([])
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [pathname])
 
   const [studyQueue, setStudyQueue] = useState<Vocabulary[]>([])
   const [totalCards, setTotalCards] = useState(0)
@@ -265,12 +297,16 @@ function renderPage() {
       />
     )
   }
+
+  if (pathname === '/kanjidex') {
+    return <KanjiDex />
+  }
   
   if (pathname === '/strokle') {
     return (
       <main>
 
-        <Strokle />
+        <Strokle hotbar={strokleHotbar} />
       </main>
     )
   }
@@ -483,7 +519,14 @@ function renderPage() {
       />
 
       <div className="app-content">
-        {renderPage()}
+        <Suspense fallback={
+          <div className="page-loading">
+            <div className="page-loading-spinner" />
+            <span>Loading...</span>
+          </div>
+        }>
+          {renderPage()}
+        </Suspense>
       </div>
     </>
   )

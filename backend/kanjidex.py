@@ -35,6 +35,9 @@ STROKLE_SOLVE_XP = 20
 STROKLE_BLIND_XP = 30
 STROKLE_WIN_XP = 50
 
+HOTBAR_MAX_SLOTS = 5
+HOTBAR_UNLOCK_GAMES = 10
+
 FLASHCARD_REVIEW_XP = 1
 
 
@@ -75,6 +78,17 @@ def init_kanjidex():
                 PRIMARY KEY (profile_id, source, event_id)
             )
         """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS kanji_hotbar (
+                profile_id TEXT NOT NULL,
+                slot INTEGER NOT NULL CHECK (slot BETWEEN 0 AND 4),
+                kanji TEXT NOT NULL,
+                PRIMARY KEY (profile_id, slot),
+                UNIQUE (profile_id, kanji)
+            )
+        """)
+
 
 @lru_cache(maxsize=1)
 def load_supported_kanji():
@@ -283,3 +297,100 @@ def load_kanjidex(profile_id=DEFAULT_PROFILE):
             for kanji, item in progress.items()
         )
     }
+
+def get_hotbar_capacity(conn, profile_id):
+    completed_games = conn.execute("""
+        SELECT COUNT(*)
+        FROM kanji_events
+        WHERE profile_id = ?
+          AND source = 'strokle'
+    """, (profile_id,)).fetchone()[0]
+
+    unlocked_slots = (
+        HOTBAR_MAX_SLOTS
+        if completed_games >= HOTBAR_UNLOCK_GAMES
+        else 0
+    )
+
+    return completed_games, unlocked_slots
+
+
+def load_hotbar(profile_id=DEFAULT_PROFILE):
+    with sqlite3.connect(DB_PATH) as conn:
+        completed_games, unlocked_slots = get_hotbar_capacity(
+            conn, profile_id
+        )
+
+        rows = conn.execute("""
+            SELECT slot, kanji
+            FROM kanji_hotbar
+            WHERE profile_id = ?
+        """, (profile_id,)).fetchall()
+
+    slots = [None] * HOTBAR_MAX_SLOTS
+
+    for slot, kanji in rows:
+        slots[slot] = kanji
+
+    return {
+        "slots": slots,
+        "completed_games": completed_games,
+        "unlocked_slots": unlocked_slots,
+        "max_slots": HOTBAR_MAX_SLOTS
+    }
+
+def save_hotbar(slots, profile_id=DEFAULT_PROFILE):
+    if len(slots) != HOTBAR_MAX_SLOTS:
+        raise ValueError("Invalid number of hotbar slots")
+
+    equipped = [kanji for kanji in slots if kanji is not None]
+
+    if len(equipped) != len(set(equipped)):
+        raise ValueError("Duplicate kanji are not allowed")
+
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+
+        _, unlocked_slots = get_hotbar_capacity(
+            conn, profile_id
+        )
+
+        for slot, kanji in enumerate(slots):
+            if kanji is None:
+                continue
+
+            if slot >= unlocked_slots:
+                raise ValueError("Hotbar is locked")
+
+            discovered = conn.execute("""
+                SELECT 1
+                FROM kanji_progress
+                WHERE profile_id = ?
+                  AND kanji = ?
+                  AND (
+                    uses > 0
+                    OR solves > 0
+                    OR flashcard_reviews > 0
+                  )
+            """, (profile_id, kanji)).fetchone()
+
+            if not discovered:
+                raise ValueError(f"{kanji} is not discovered")
+
+        conn.execute("""
+            DELETE FROM kanji_hotbar
+            WHERE profile_id = ?
+        """, (profile_id,))
+
+        conn.executemany("""
+            INSERT INTO kanji_hotbar (
+                profile_id, slot, kanji
+            )
+            VALUES (?, ?, ?)
+        """, [
+            (profile_id, slot, kanji)
+            for slot, kanji in enumerate(slots)
+            if kanji is not None
+        ])
+
+    return load_hotbar(profile_id)
