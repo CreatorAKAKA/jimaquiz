@@ -37,6 +37,8 @@ function App() {
   const [, setSelectedSetId] = useState<number | null>(null)
   const [strokleHotbar, setStrokleHotbar] =
     useState<(string | null)[]>([])
+  const [strokleXP, setStrokleXP] =
+    useState<Record<string, number>>({})
 
 
   const [location, setLocation] = useState(
@@ -71,10 +73,35 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const synchronize = () => {
-      syncStrokleHistory().catch(error => {
+    let cancelled = false
+    let requestId = 0
+
+    const synchronize = async () => {
+      const currentRequest = ++requestId
+
+      try {
+        await syncStrokleHistory()
+
+        const response = await fetch(
+          'http://127.0.0.1:8000/api/kanjidex/hotbar'
+        )
+
+        if (!response.ok) {
+          throw new Error('Failed to load Strokle profile')
+        }
+
+        const data = await response.json()
+
+        if (cancelled || currentRequest !== requestId) return
+
+        setStrokleHotbar(
+          data.unlocked_slots > 0 ? data.slots : []
+        )
+
+        setStrokleXP(data.xp_by_kanji ?? {})
+      } catch (error) {
         console.error('KanjiDex synchronization failed', error)
-      })
+      }
     }
 
     window.addEventListener(
@@ -87,6 +114,8 @@ function App() {
     synchronize()
 
     return () => {
+      cancelled = true
+
       window.removeEventListener(
         'strokle:game-completed',
         synchronize
@@ -94,7 +123,7 @@ function App() {
 
       window.removeEventListener('online', synchronize)
     }
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     fetch('http://127.0.0.1:8000/api/words')
@@ -113,34 +142,6 @@ function App() {
       .finally(() => setLoading(false))
   }, [])
 
-  useEffect(() => {
-    if (pathname !== '/strokle') return
-
-    let cancelled = false
-
-    fetch('http://127.0.0.1:8000/api/kanjidex/hotbar')
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Failed to load hotbar')
-        }
-
-        return response.json()
-      })
-      .then(data => {
-        if (!cancelled) {
-          setStrokleHotbar(
-            data.unlocked_slots > 0 ? data.slots : []
-          )
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setStrokleHotbar([])
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [pathname])
 
   const [studyQueue, setStudyQueue] = useState<Vocabulary[]>([])
   const [totalCards, setTotalCards] = useState(0)
@@ -306,7 +307,10 @@ function renderPage() {
     return (
       <main>
 
-        <Strokle hotbar={strokleHotbar} />
+        <Strokle
+          hotbar={strokleHotbar}
+          xpByKanji={strokleXP}
+        />
       </main>
     )
   }

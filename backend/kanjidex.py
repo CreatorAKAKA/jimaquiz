@@ -314,7 +314,6 @@ def get_hotbar_capacity(conn, profile_id):
 
     return completed_games, unlocked_slots
 
-
 def load_hotbar(profile_id=DEFAULT_PROFILE):
     with sqlite3.connect(DB_PATH) as conn:
         completed_games, unlocked_slots = get_hotbar_capacity(
@@ -327,6 +326,13 @@ def load_hotbar(profile_id=DEFAULT_PROFILE):
             WHERE profile_id = ?
         """, (profile_id,)).fetchall()
 
+        progress_rows = conn.execute("""
+            SELECT kanji, xp_units
+            FROM kanji_progress
+            WHERE profile_id = ?
+              AND xp_units > 0
+        """, (profile_id,)).fetchall()
+
     slots = [None] * HOTBAR_MAX_SLOTS
 
     for slot, kanji in rows:
@@ -336,7 +342,11 @@ def load_hotbar(profile_id=DEFAULT_PROFILE):
         "slots": slots,
         "completed_games": completed_games,
         "unlocked_slots": unlocked_slots,
-        "max_slots": HOTBAR_MAX_SLOTS
+        "max_slots": HOTBAR_MAX_SLOTS,
+        "xp_by_kanji": {
+            kanji: xp_units / XP_SCALE
+            for kanji, xp_units in progress_rows
+        }
     }
 
 def save_hotbar(slots, profile_id=DEFAULT_PROFILE):
