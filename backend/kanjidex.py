@@ -171,8 +171,12 @@ def award_strokle_component_xp(
     timestamp
 ):
     counts = game.get("componentMatchCounts") or {}
+    eligible = set(game.get("guessedKanji") or [])
 
-    for kanji in set(game.get("guessedKanji") or []):
+    if game.get("sutegoma"):
+        eligible.add(game["sutegoma"])
+
+    for kanji in eligible:
         if kanji not in counts:
             continue
 
@@ -183,11 +187,8 @@ def award_strokle_component_xp(
 
         cursor = conn.execute("""
             INSERT OR IGNORE INTO kanji_events (
-                profile_id,
-                source,
-                event_id,
-                payload,
-                created_at
+                profile_id, source, event_id,
+                payload, created_at
             )
             VALUES (?, ?, ?, ?, ?)
         """, (
@@ -201,10 +202,7 @@ def award_strokle_component_xp(
             timestamp
         ))
 
-        if cursor.rowcount == 0:
-            continue
-
-        if count > 0:
+        if cursor.rowcount and count > 0:
             update_kanji_progress(
                 conn,
                 profile_id,
@@ -212,6 +210,125 @@ def award_strokle_component_xp(
                 timestamp,
                 xp_units=count * STROKLE_COMPONENT_XP
             )
+
+def award_strokle_sutegoma_xp(
+    conn,
+    profile_id,
+    game,
+    timestamp
+):
+    kanji = game.get("sutegoma")
+
+    if not kanji or kanji in (game.get("guessedKanji") or []):
+        return
+
+    cursor = conn.execute("""
+        INSERT OR IGNORE INTO kanji_events (
+            profile_id, source, event_id,
+            payload, created_at
+        )
+        VALUES (?, ?, ?, ?, ?)
+    """, (
+        profile_id,
+        "strokle_sutegoma",
+        game["id"],
+        json.dumps({
+            "kanji": kanji
+        }, ensure_ascii=False),
+        timestamp
+    ))
+
+    if cursor.rowcount:
+        update_kanji_progress(
+            conn,
+            profile_id,
+            kanji,
+            timestamp,
+            xp_units=STROKLE_USE_XP
+        )
+
+def award_strokle_blind_multiplier(
+    conn,
+    profile_id,
+    game,
+    timestamp
+):
+    if not (
+        game["won"]
+        and game["hintsUsed"] == 0
+        and not game.get("autoFilterUsed")
+        and not game.get("jlptFilterUsed")
+    ):
+        return
+
+    def award_bonus(event_id, kanji, xp):
+        cursor = conn.execute("""
+            INSERT OR IGNORE INTO kanji_events (
+                profile_id, source, event_id,
+                payload, created_at
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            profile_id,
+            "strokle_blind_multiplier",
+            event_id,
+            json.dumps({
+                "kanji": kanji,
+                "xp_units": xp
+            }, ensure_ascii=False),
+            timestamp
+        ))
+
+        if cursor.rowcount and xp > 0:
+            update_kanji_progress(
+                conn,
+                profile_id,
+                kanji,
+                timestamp,
+                xp_units=xp
+            )
+
+    eligible = set(game.get("guessedKanji") or [])
+
+    if game.get("sutegoma"):
+        eligible.add(game["sutegoma"])
+
+    for kanji in eligible:
+        award_bonus(
+            f'{game["id"]}:usage:{kanji}',
+            kanji,
+            STROKLE_USE_XP
+        )
+
+    award_bonus(
+        f'{game["id"]}:victory',
+        game["target"],
+        STROKLE_SOLVE_XP
+        + STROKLE_WIN_XP
+        - STROKLE_BLIND_XP
+    )
+
+    components = conn.execute("""
+        SELECT payload
+        FROM kanji_events
+        WHERE profile_id = ?
+          AND source = 'strokle_component'
+          AND substr(event_id, 1, ?) = ?
+    """, (
+        profile_id,
+        len(game["id"]) + 1,
+        game["id"] + ":"
+    )).fetchall()
+
+    for (payload,) in components:
+        component = json.loads(payload)
+        kanji = component["kanji"]
+
+        award_bonus(
+            f'{game["id"]}:component:{kanji}',
+            kanji,
+            component["matches"] * STROKLE_COMPONENT_XP
+        )
 
 def migrate_strokle_use_xp():
     with sqlite3.connect(DB_PATH) as conn:
@@ -283,6 +400,20 @@ def import_strokle_history(
             ))
 
             award_strokle_component_xp(
+                conn,
+                profile_id,
+                game,
+                timestamp
+            )
+
+            award_strokle_sutegoma_xp(
+                conn,
+                profile_id,
+                game,
+                timestamp
+            )
+
+            award_strokle_blind_multiplier(
                 conn,
                 profile_id,
                 game,

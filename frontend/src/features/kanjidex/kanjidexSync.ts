@@ -5,11 +5,27 @@ import {
 const API_URL = 'http://127.0.0.1:8000'
 const STORAGE_KEY = 'strokle-game-history'
 
+function getComponentRewardKanji(
+  game: ReturnType<typeof getGameHistory>[number]
+) {
+  const kanji = [...(game.guessedKanji ?? [])]
+
+  if (game.boardSnapshot?.hasSutegoma) {
+    const inherited = game.boardSnapshot.guesses[0]
+
+    if (inherited) {
+      kanji.push(inherited)
+    }
+  }
+
+  return [...new Set(kanji)]
+}
+
 async function backfillComponentMatches() {
   const games = getGameHistory()
 
   const needsBackfill = games.some(game =>
-    (game.guessedKanji ?? []).some(
+    getComponentRewardKanji(game).some(
       kanji => game.componentMatchCounts?.[kanji] === undefined
     )
   )
@@ -24,7 +40,7 @@ async function backfillComponentMatches() {
   for (const game of games) {
     const counts = { ...game.componentMatchCounts }
 
-    for (const kanji of new Set(game.guessedKanji ?? [])) {
+    for (const kanji of getComponentRewardKanji(game)) {
       if (counts[kanji] !== undefined) continue
 
       try {
@@ -83,7 +99,14 @@ async function performSync() {
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ games })
+      body: JSON.stringify({
+        games: games.map(game => ({
+          ...game,
+          sutegoma: game.boardSnapshot?.hasSutegoma
+            ? game.boardSnapshot.guesses[0] ?? null
+            : null,
+        }))
+      })
     }
   )
 

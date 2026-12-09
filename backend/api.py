@@ -909,6 +909,7 @@ class StrokleGameRecord(BaseModel):
     target: str
     won: bool
     guessedKanji: list[str] | None = None
+    sutegoma: str | None = None
     componentMatchCounts: dict[str, int] | None = None
     hintsUsed: int
     autoFilterUsed: bool = False
