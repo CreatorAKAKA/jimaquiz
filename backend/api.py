@@ -908,6 +908,9 @@ class StrokleGameRecord(BaseModel):
     id: str
     target: str
     won: bool
+    difficulty: str | None = None
+    guesses: int | None = None
+    boardSnapshot: dict | None = None
     guessedKanji: list[str] | None = None
     sutegoma: str | None = None
     componentMatchCounts: dict[str, int] | None = None

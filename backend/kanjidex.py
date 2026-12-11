@@ -421,6 +421,39 @@ def import_strokle_history(
             )
 
             if cursor.rowcount == 0:
+                row = conn.execute(
+                    """
+                    SELECT payload
+                    FROM kanji_events
+                    WHERE profile_id = ?
+                      AND source = 'strokle'
+                      AND event_id = ?
+                    """,
+                    (profile_id, game["id"])
+                ).fetchone()
+
+                if row:
+                    existing = json.loads(row[0])
+
+                    for key, value in game.items():
+                        if value is not None and existing.get(key) is None:
+                            existing[key] = value
+
+                    conn.execute(
+                        """
+                        UPDATE kanji_events
+                        SET payload = ?
+                        WHERE profile_id = ?
+                          AND source = 'strokle'
+                          AND event_id = ?
+                        """,
+                        (
+                            json.dumps(existing, ensure_ascii=False),
+                            profile_id,
+                            game["id"]
+                        )
+                    )
+
                 continue
 
             target = game["target"]
