@@ -5,12 +5,12 @@ import { getKanjiTier } from '../../strokle/src/kanjiTiers'
 
 
 const ACCOUNT_TIERS = [
-  { name: 'Unranked', minXP: 0, color: '#999999' },
-  { name: 'Silver', minXP: 1000, color: '#c0c8d5' },
-  { name: 'Gold', minXP: 5000, color: '#efce65' },
-  { name: 'Diamond', minXP: 20000, color: '#8ee3ed' },
-  { name: 'Amethyst', minXP: 50000, color: '#c18aff' },
-  { name: 'Sakurite', minXP: 100000, color: '#ff9fcf' },
+  { name: 'Unranked', displayName: 'アンランク', minXP: 0, color: '#999999' },
+  { name: 'Silver', displayName: 'シルバー', minXP: 1000, color: '#c0c8d5' },
+  { name: 'Gold', displayName: 'ゴールド', minXP: 5000, color: '#efce65' },
+  { name: 'Diamond', displayName: 'ダイヤモンド', minXP: 20000, color: '#8ee3ed' },
+  { name: 'Amethyst', displayName: 'アメジスト', minXP: 50000, color: '#c18aff' },
+  { name: 'Sakurite', displayName: '桜晶', minXP: 100000, color: '#ff9fcf' },
 ] as const
 
 export function getAccountTier(xp: number) {
@@ -132,8 +132,8 @@ export default function AccountPrestige({
           <div className="account-prestige-next">
             <span>Next Prestige</span>
 
-            <strong style={{ color: nextTier.color }}>
-              {nextTier.name}
+            <strong style={{ color: '#999999' }}>
+            ???
             </strong>
 
             <span>
@@ -153,7 +153,7 @@ export default function AccountPrestige({
       <div className="account-prestige-footer">
         <span>
           {nextTier
-            ? `${Number((nextTier.minXP - xp).toFixed(1)).toLocaleString()} XP until ${nextTier.name}`
+            ? `${Number((nextTier.minXP - xp).toFixed(1)).toLocaleString()} XP remaining`
             : 'Maximum tier reached'}
         </span>
 
