@@ -1,0 +1,244 @@
+.account-prestige {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 24px;
+  padding: 20px 24px;
+  border: 1px solid color-mix(
+    in srgb, var(--prestige-color) 55%, transparent
+  );
+  border-radius: 14px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--prestige-color) 12%, #211e28),
+    #211e28 55%,
+    color-mix(in srgb, var(--prestige-color) 5%, #211e28)
+  );
+  box-shadow:
+    inset 0 0 24px color-mix(
+      in srgb, var(--prestige-color) 5%, transparent
+    ),
+    0 0 16px color-mix(
+      in srgb, var(--prestige-color) 8%, transparent
+    );
+  color: #f4edf5;
+  text-align: left;
+}
+
+.account-prestige-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.account-prestige-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Signature Kanji */
+
+.account-prestige-emblem {
+  box-sizing: border-box;
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid #49414f;
+  border-radius: 10px;
+  background: #211e28;
+}
+
+.signature-kanji-character {
+  font-size: 48px;
+  line-height: 1;
+  color: #f4edf5;
+  text-shadow: 0 0 12px currentColor;
+}
+
+.signature-kanji-xp {
+  font-size: 12px;
+  color: #b8aeba;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-prestige-emblem.tier-silver .signature-kanji-xp {
+  color: #c0c8d5;
+}
+
+.account-prestige-emblem.tier-gold .signature-kanji-xp {
+  color: #efce65;
+}
+
+.account-prestige-emblem.tier-diamond .signature-kanji-xp {
+  color: #8ee3ed;
+}
+
+.account-prestige-emblem.tier-amethyst .signature-kanji-xp {
+  color: #c18aff;
+}
+
+.account-prestige-emblem.tier-sakurite .signature-kanji-xp {
+  color: #ff9fcf;
+}
+
+/* Current prestige */
+
+.account-prestige-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.account-prestige-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--prestige-color);
+  opacity: 0.8;
+}
+
+.account-prestige-rank {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--prestige-color);
+  text-shadow: 0 0 16px color-mix(
+    in srgb, var(--prestige-color) 30%, transparent
+  );
+}
+
+.account-prestige-xp {
+  font-size: 14px;
+  color: #b8aeba;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Next prestige */
+
+.account-prestige-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.account-prestige-next span {
+  font-size: 12px;
+  color: #b8aeba;
+}
+
+.account-prestige-next strong {
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+
+/* Progress bar */
+
+.account-prestige-track {
+  height: 9px;
+  margin-top: 16px;
+  background: #39333f;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.account-prestige-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--prestige-color) 55%, #211e28),
+    var(--prestige-color),
+    color-mix(in srgb, var(--prestige-color) 75%, white)
+  );
+  box-shadow: 0 0 10px var(--prestige-color);
+  transition: width 0.5s ease;
+}
+
+.account-prestige-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #b8aeba;
+}
+
+.account-prestige-footer strong {
+  color: var(--prestige-color);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Higher prestige effects */
+
+.prestige-amethyst,
+.prestige-sakurite {
+  box-shadow:
+    inset 0 0 40px color-mix(
+      in srgb, var(--prestige-color) 10%, transparent
+    ),
+    0 0 20px color-mix(
+      in srgb, var(--prestige-color) 15%, transparent
+    );
+}
+
+.account-prestige-emblem {
+  position: relative;
+}
+
+.signature-kanji-character {
+  text-shadow:
+    0 0 8px currentColor,
+    var(--glow-x, 0px)
+    var(--glow-y, 0px)
+    var(--glow-blur, 18px)
+    color-mix(in srgb, currentColor 65%, transparent),
+    var(--glow-x2, 0px)
+    var(--glow-y2, 0px)
+    var(--glow-blur2, 18px)
+    color-mix(in srgb, currentColor 45%, transparent);
+
+  transition:
+    text-shadow var(--glow-duration, 2000ms) ease-in-out;
+}
+
+.account-prestige-emblem::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+
+  box-shadow:
+    0 0 12px var(--signature-color),
+    var(--glow-x2, 0px)
+    var(--glow-y2, 0px)
+    var(--glow-blur2, 18px)
+    var(--signature-color),
+    inset 0 0 var(--glow-blur, 18px)
+    color-mix(
+      in srgb, var(--signature-color) 25%, transparent
+    );
+
+  opacity: var(--glow-opacity, 0.5);
+
+  transition:
+    box-shadow var(--glow-duration, 2000ms) ease-in-out,
+    opacity var(--glow-duration, 2000ms) ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-kanji-character,
+  .account-prestige-emblem::after {
+    transition: none;
+  }
+}

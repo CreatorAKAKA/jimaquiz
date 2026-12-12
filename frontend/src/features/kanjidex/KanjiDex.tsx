@@ -5,6 +5,7 @@ import {
   KANJI_TIERS,
   getKanjiTier
 } from '../../strokle/src/kanjiTiers'
+import AccountPrestige from './AccountPrestige'
 
 type KanjiProgress = {
   xp: number
@@ -35,7 +36,11 @@ type HotbarData = {
 }
 
 
-export default function KanjiDex() {
+export default function KanjiDex({
+  accountXP,
+}: {
+  accountXP: number
+}) {
   const [data, setData] = useState<KanjiDexData | null>(null)
   const [error, setError] = useState('')
   const [activeTab, setActiveTab] =
@@ -275,19 +280,14 @@ export default function KanjiDex() {
     <main className="kanjidex">
       <h1>漢字図鑑</h1>
 
-      <section className="kanjidex-summary">
-        <div>
-          <span>常用漢字</span>
-          <strong>
-            {data.joyo_discovered} / {data.total_joyo}
-          </strong>
-        </div>
-
-        <div>
-          <span>常用外漢字</span>
-          <strong>{data.extra_discovered}</strong>
-        </div>
-      </section>
+      <AccountPrestige
+        xp={accountXP}
+        xpByKanji={Object.fromEntries(
+          Object.entries(data.progress).map(
+            ([kanji, progress]) => [kanji, progress?.xp ?? 0]
+          )
+        )}
+      />
       {hotbar && (
         <section className="kanjidex-hotbar">
           <div className="kanjidex-hotbar-header">

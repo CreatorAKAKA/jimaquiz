@@ -47,6 +47,12 @@ function App() {
 
   const pathname = location.split('?')[0]
 
+  const accountXP = Number(
+    Object.values(strokleXP)
+      .reduce((sum, xp) => sum + xp, 0)
+      .toFixed(1)
+  )
+
   function navigate(path: string) {
     const current =
       window.location.pathname + window.location.search
@@ -300,7 +306,7 @@ function renderPage() {
   }
 
   if (pathname === '/kanjidex') {
-    return <KanjiDex />
+    return <KanjiDex accountXP={accountXP} />
   }
   
   if (pathname === '/strokle') {
