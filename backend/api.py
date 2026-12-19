@@ -45,6 +45,9 @@ from dictionary import search_dictionary
 from dictionary import search_kanji, search_partial_words, search_morphological_words, analyze_conjugation, build_conjugation_chain, build_conjugation_steps
 from dictionary import INDEX_PATH, get_jlpt_levels, get_word_usefulness
 
+from fukanji import evaluate_guess, get_vocabulary_pool
+
+
 
 app = FastAPI(title="JimaQuiz API")
 
@@ -959,3 +962,39 @@ def update_hotbar(request: HotbarUpdateRequest):
             status_code=400,
             detail=str(error)
         )
+
+
+class FukanjiGuess(BaseModel):
+    target: str
+    word: str
+
+
+@app.post("/api/fukanji/guess")
+def fukanji_guess(payload: FukanjiGuess):
+    if len(payload.target) != 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Target must be one character"
+        )
+
+    return evaluate_guess(payload.target, payload.word)
+
+
+@app.get("/api/fukanji/pool/{target}")
+def fukanji_pool(target: str):
+    if len(target) != 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Target must be one character"
+        )
+
+    pool = get_vocabulary_pool(target)
+
+    return {
+        "target": target,
+        "total_words": len(pool),
+        "scored_words": sum(
+            info["per_million"] is not None
+            for info in pool.values()
+        ),
+    }

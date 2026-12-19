@@ -1,0 +1,129 @@
+.fukanji-marine-life {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.fukanji-page:has(.fukanji-surface) .fukanji-marine-life {
+  top: 150px;
+}
+
+.fukanji-fish-track {
+  position: absolute;
+  animation: fish-travel linear infinite;
+}
+
+.fukanji-fish-track.left {
+  animation-direction: reverse;
+}
+
+.fukanji-fish {
+  width: 48px;
+  height: 48px;
+  background-size: 384px 192px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: fish-swim 1.2s steps(8) infinite;
+}
+
+.fukanji-fish.orange {
+  background-image: url('./assets/fish-orange.png');
+}
+
+.fukanji-fish.purple {
+  background-image: url('./assets/fish-purple.png');
+}
+
+.fukanji-fish.facing-left {
+  transform: scaleX(-1);
+}
+
+@keyframes fish-swim {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: var(--swim-distance) 0;
+  }
+}
+
+@keyframes fish-travel {
+  from {
+    left: -280px;
+  }
+
+  to {
+    left: calc(100% + 280px);
+  }
+}
+
+.fukanji-bubble-track {
+  position: absolute;
+  bottom: -32px;
+  animation: bubble-rise linear infinite;
+}
+
+.fukanji-bubble {
+  width: 24px;
+  height: 24px;
+  background-image: url('./assets/bubble.png');
+  background-size: 240px 24px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: bubble-shimmer 1.8s steps(10) infinite;
+}
+
+@keyframes bubble-rise {
+  0% {
+    bottom: -32px;
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-65px);
+  }
+
+  50% {
+    transform: translateX(-150px);
+  }
+
+  75% {
+    transform: translateX(-215px);
+  }
+
+  100% {
+    bottom: 100%;
+    transform: translateX(-300px);
+  }
+}
+
+@keyframes bubble-shimmer {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: -240px 0;
+  }
+}
+
+.fukanji-fish-member {
+  position: absolute;
+}
+
+.fukanji-fish-bob {
+  animation: fish-bob ease-in-out infinite;
+}
+
+@keyframes fish-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}

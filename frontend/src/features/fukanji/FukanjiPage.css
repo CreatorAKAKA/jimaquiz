@@ -1,0 +1,171 @@
+.fukanji-page {
+  min-height: 80vh;
+  padding: 40px 24px;
+  text-align: center;
+  color: #e0f7ff;
+  background: linear-gradient(
+    180deg,
+    #176c91,
+    #082e50,
+    #030e21
+  );
+}
+
+.fukanji-page h1 {
+  letter-spacing: 6px;
+}
+
+.fukanji-target {
+  font-size: 110px;
+  font-weight: bold;
+  margin: 24px 0;
+}
+
+.fukanji-depth {
+  font-size: 32px;
+  font-weight: bold;
+  color: #7de8ff;
+}
+
+.fukanji-input {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.fukanji-input input {
+  width: 280px;
+  padding: 14px;
+  font-size: 22px;
+  border: 1px solid #5cabc7;
+  border-radius: 10px;
+  background: #ffffff12;
+  color: white;
+}
+
+.fukanji-input button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 10px;
+  background: #7de8ff;
+  color: #082e50;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.fukanji-result {
+  min-height: 120px;
+  margin: 20px 0;
+}
+
+.fukanji-fuka {
+  color: #ffd66b;
+  letter-spacing: 5px;
+}
+
+.fukanji-history {
+  max-width: 500px;
+  margin: 24px auto;
+}
+
+.fukanji-history-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  padding: 12px;
+  border-bottom: 1px solid #ffffff20;
+}
+
+.fukanji-zone {
+  margin-top: 8px;
+  font-size: 18px;
+  letter-spacing: 4px;
+  color: #a4d4e8;
+}
+
+.fukanji-ocean {
+  position: relative;
+  height: 160px;
+  overflow: hidden;
+}
+
+.fukanji-shark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: transform 0.3s ease;
+  z-index: 2;
+}
+
+.fukanji-shark.diving {
+  transform: translate(-50%, -50%) rotate(65deg);
+}
+
+.fukanji-input button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fukanji-shark-sprite {
+  width: 128px;
+  height: 128px;
+  background-image: url('./assets/shark.png');
+  background-size: 1024px 256px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: shark-swim 2.8s steps(8) infinite;
+}
+
+.fukanji-shark.diving .fukanji-shark-sprite {
+  animation-duration: 0.8s;
+}
+
+@keyframes shark-swim {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -1024px 0;
+  }
+}
+
+
+.fukanji-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.fukanji-ocean {
+  overflow: visible;
+}
+
+.fukanji-page:has(.fukanji-surface) {
+  padding-top: 200px;
+}
+
+.fukanji-water-particles {
+  position: absolute;
+  inset: -163px 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.fukanji-water-particles span {
+  position: absolute;
+  border-radius: 50%;
+  background: white;
+  animation: particle-drift linear infinite;
+}
+
+@keyframes particle-drift {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-100vw);
+  }
+}

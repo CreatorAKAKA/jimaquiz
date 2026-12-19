@@ -236,3 +236,8 @@ frontend/dist/
 # macOS
 .DS_Store
 /data/kanjidic2.xml.gz
+
+# Fukanji third-party sprites
+/frontend/src/features/fukanji/assets/fish*.png
+/frontend/src/features/fukanji/assets/shark.png
+/frontend/src/features/fukanji/assets/bubble.png

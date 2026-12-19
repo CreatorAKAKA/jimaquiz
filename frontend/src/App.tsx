@@ -10,6 +10,7 @@ const Strokle = lazy(() => import('./strokle/src/Strokle'))
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard'))
 const Dictionary = lazy(() => import('./features/dictionary/Dictionary'))
 const KanjiDex = lazy(() => import('./features/kanjidex/KanjiDex'))
+const FukanjiPage = lazy(() => import('./features/fukanji/FukanjiPage'))
 
 type Vocabulary = {
   id: number
@@ -308,7 +309,11 @@ function renderPage() {
   if (pathname === '/kanjidex') {
     return <KanjiDex accountXP={accountXP} />
   }
-  
+
+  if (pathname === '/fukanji') {
+    return <FukanjiPage />
+  }
+
   if (pathname === '/strokle') {
     return (
       <main>
