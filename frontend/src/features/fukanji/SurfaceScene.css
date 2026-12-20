@@ -5,7 +5,7 @@
   width: 100%;
   height: 190px;
   pointer-events: none;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .fukanji-sky {
@@ -69,4 +69,49 @@
 
 .fukanji-boat-track:has(.fukanji-boat.facing-left) {
   animation-duration: 240s !important;
+}
+
+.fukanji-boat-wobble {
+  width: 144px;
+  height: 72px;
+  pointer-events: auto;
+  cursor: pointer;
+  transform-origin: 50% 85%;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fukanji-boat-wobble.is-sinking {
+  pointer-events: none;
+}
+
+.fukanji-boat-wobble.is-sinking .fukanji-boat {
+  animation-play-state: paused;
+}
+
+.fukanji-sinking-bubble {
+  position: absolute;
+  top: 50%;
+  border: 1px solid rgba(210, 245, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(180, 230, 255, 0.15);
+  pointer-events: none;
+  opacity: 0;
+  animation: sinking-bubble 1.2s linear forwards;
+}
+
+@keyframes sinking-bubble {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: translateY(100px) scale(1.4);
+    opacity: 0;
+  }
 }

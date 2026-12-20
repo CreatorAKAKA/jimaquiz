@@ -241,3 +241,4 @@ frontend/dist/
 /frontend/src/features/fukanji/assets/fish*.png
 /frontend/src/features/fukanji/assets/shark.png
 /frontend/src/features/fukanji/assets/bubble.png
+/frontend/src/features/fukanji/assets/creature-*.png

@@ -1,23 +1,27 @@
+import targetPools from './targetPools.json'
+import { ZONE_DEPTHS } from './depthConfig'
+
+
 const TARGET_POOLS = [
   {
-    minDepth: 0,
+    minDepth: ZONE_DEPTHS.shallow,
     name: '浅瀬',
-    kanji: '日月人水火木山川食学心生大手目言'
+    kanji: targetPools['浅瀬']
   },
   {
-    minDepth: 500,
+    minDepth: ZONE_DEPTHS.offshore,
     name: '沖合',
-    kanji: '深夢影舞星花雪風光夜海恋空音旅'
+    kanji: targetPools['沖合']
   },
   {
-    minDepth: 1500,
+    minDepth: ZONE_DEPTHS.deep,
     name: '深海',
-    kanji: '憂幻霧魂鬼幽闇涙刃暁翼誓滅'
+    kanji: targetPools['深海']
   },
   {
-    minDepth: 3000,
+    minDepth: ZONE_DEPTHS.abyss,
     name: '深淵',
-    kanji: '鬱璧朕璽爾遡曖憬慄彙'
+    kanji: targetPools['深淵']
   }
 ]
 

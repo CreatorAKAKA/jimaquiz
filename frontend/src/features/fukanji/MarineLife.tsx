@@ -1,62 +1,130 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { getMovement } from './movement'
-import { getRandomFish } from './fish'
+import { getMarineSpecies } from './ecosystem'
 import './MarineLife.css'
+import { PIXELS_PER_METER } from './depthConfig'
 
-export default function MarineLife() {
-  const [fish] = useState(() =>
-    Array.from({ length: 10 }, (_, index) => {
-      const movement = getMovement('fish')
-      const species = getRandomFish()
 
-      let duration: number
+const FISH_GROUP_COUNT = 10
+const SPAWN_BUFFER = 160
 
-      if (movement.facing === 'left') {
-        duration = 70 + Math.random() * 40
-      } else if (movement.direction === 'right') {
-        duration = 180 + Math.random() * 180
-      } else {
-        duration = 80 + Math.random() * 100
-      }
+function createFish(
+  id: number,
+  depth: number,
+  initial = false,
+  worldY = 0
+) {
+  const movement = getMovement('fish')
+  const species = getMarineSpecies(depth)
+  const isOrdinaryFish = species.name.startsWith('fish')
 
-      const groupRoll = Math.random()
+  let duration: number
 
-      const isSchool = groupRoll < 0.30
-      const isFamily = groupRoll >= 0.30 && groupRoll < 0.55
+  if (movement.facing === 'left') {
+    duration = 70 + Math.random() * 40
+  } else if (movement.direction === 'right') {
+    duration = 180 + Math.random() * 180
+  } else {
+    duration = 80 + Math.random() * 100
+  }
 
-      const count = isSchool
-        ? 3 + Math.floor(Math.random() * 3)
-        : isFamily ? 2 : 1
+  const groupRoll = Math.random()
 
-      const members = Array.from({ length: count }, (_, i) => ({
-        id: i,
-        x: isSchool
-          ? -i * 20 + Math.random() * 6
-          : isFamily ? -i * 55 : 0,
-        y: isSchool
-          ? (i % 2) * 14 + Math.random() * 6
-          : isFamily ? i * 22 : 0,
-        scale: isSchool
-          ? (0.35 + Math.random() * 0.15) * (48 / species.width)
-          : isFamily
-            ? i === 0 ? 1 : 0.5
-            : 0.7 + Math.random() * 0.5,
-        swimDelay: -Math.random() * 1.2,
-        bobDuration: 2 + Math.random() * 2,
-      }))
+  const isSchool = isOrdinaryFish && groupRoll < 0.12
+  const isFamily = isOrdinaryFish && groupRoll >= 0.12 && groupRoll < 0.37
 
-      return {
-        id: index,
-        species,
-        top: 10 + Math.random() * 75,
-        duration,
-        delay: -Math.random() * duration,
-        members,
-        ...movement,
-      }
-    })
+  const count = isSchool
+    ? 3 + Math.floor(Math.random() * 3)
+    : isFamily ? 2 : 1
+
+  const members = Array.from({ length: count }, (_, i) => ({
+    id: i,
+    x: isSchool
+      ? -i * 20 + Math.random() * 6
+      : isFamily ? -i * 55 : 0,
+    y: isSchool
+      ? (i % 2) * 14 + Math.random() * 6
+      : isFamily ? i * 22 : 0,
+    scale: isSchool
+      ? (0.35 + Math.random() * 0.15) * (48 / species.width)
+      : isFamily
+        ? i === 0 ? 1 : 0.5
+        : 0.7 + Math.random() * 0.5,
+    swimDelay: -Math.random() * species.swimDuration,
+    bobDuration: 2 + Math.random() * 2,
+  }))
+
+  return {
+    id,
+    species,
+    worldY,
+    duration,
+    delay: initial ? -Math.random() * duration : 0,
+    members,
+    ...movement,
+  }
+}
+
+export default function MarineLife({ depth }: { depth: number }) {
+  const marineRef = useRef<HTMLDivElement>(null)
+  const nextId = useRef(FISH_GROUP_COUNT)
+  const fishClicks = useRef(
+    new Map<number, { count: number; lastClick: number }>()
   )
+
+  const fleeingFish = useRef(new Set<number>())
+  const [viewportHeight, setViewportHeight] = useState(800)
+
+  const cameraY = depth * PIXELS_PER_METER
+
+  const [fish, setFish] = useState(() =>
+    Array.from({ length: FISH_GROUP_COUNT }, (_, index) =>
+      createFish(
+        index,
+        depth,
+        true,
+        cameraY + 80 + index * 65 + Math.random() * 40
+      )
+    )
+  )
+
+  useEffect(() => {
+    const element = marineRef.current
+    if (!element) return
+
+    const observer = new ResizeObserver(() => {
+      setViewportHeight(element.clientHeight)
+    })
+
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!fish.some(item =>
+      item.worldY < cameraY - SPAWN_BUFFER
+    )) return
+
+    setFish(previous =>
+      previous.map(item => {
+        if (item.worldY >= cameraY - SPAWN_BUFFER) {
+          return item
+        }
+
+        const offset =
+          viewportHeight + Math.random() * SPAWN_BUFFER
+
+        return createFish(
+          nextId.current++,
+          depth + offset / PIXELS_PER_METER,
+          true,
+          cameraY + offset
+        )
+      })
+    )
+  }, [cameraY, depth, viewportHeight, fish])
 
   const [bubbles] = useState(() =>
     Array.from({ length: 18 }, (_, index) => {
@@ -74,7 +142,10 @@ export default function MarineLife() {
   )
 
   return (
-    <div className="fukanji-marine-life">
+    <div
+      className="fukanji-marine-life"
+      ref={marineRef}
+    >
       {bubbles.map(bubble => (
         <div
           key={bubble.id}
@@ -98,9 +169,119 @@ export default function MarineLife() {
       {fish.map(item => (
         <div
           key={item.id}
+          onAnimationEnd={event => {
+            if (event.target !== event.currentTarget) return
+
+            const id = nextId.current++
+
+            setFish(previous =>
+              previous.map(fish =>
+                fish.id === item.id
+                  ? createFish(
+                      id,
+                      Math.max(
+                        0,
+                        depth +
+                          (fish.worldY - cameraY) /
+                          PIXELS_PER_METER
+                      ),
+                      false,
+                      fish.worldY
+                    )
+                  : fish
+              )
+            )
+          }}
+          onClick={event => {
+            if (fleeingFish.current.has(item.id)) return
+
+            const element = event.currentTarget
+            const now = Date.now()
+            const previous = fishClicks.current.get(item.id)
+
+            const decay = previous
+              ? Math.floor((now - previous.lastClick) / 1000)
+              : 0
+
+            const count = Math.max(
+              0,
+              (previous?.count ?? 0) - decay
+            ) + 1
+
+            fishClicks.current.set(item.id, {
+              count,
+              lastClick: now,
+            })
+
+            if (count >= 10) {
+              fleeingFish.current.add(item.id)
+              element.classList.add('is-fleeing')
+
+              const currentLeft = element.offsetLeft
+
+              const destination = item.facing === 'right'
+                ? (marineRef.current?.clientWidth ?? window.innerWidth) + 280
+                : -280
+
+              element.getAnimations().forEach(animation => {
+                animation.cancel()
+              })
+
+              const escape = element.animate(
+                [
+                  { left: `${currentLeft}px` },
+                  { left: `${destination}px` },
+                ],
+                {
+                  duration: 1500,
+                  easing: 'ease-in',
+                  fill: 'forwards',
+                }
+              )
+
+              escape.onfinish = () => {
+                fishClicks.current.delete(item.id)
+                fleeingFish.current.delete(item.id)
+
+                setFish(previous =>
+                  previous.map(fish =>
+                    fish.id === item.id
+                      ? createFish(
+                          nextId.current++,
+                          Math.max(
+                            0,
+                            fish.worldY / PIXELS_PER_METER
+                          ),
+                          false,
+                          fish.worldY
+                        )
+                      : fish
+                  )
+                )
+              }
+
+              return
+            }
+
+            const distance = count >= 5 ? 8 : 4
+
+            element.animate(
+              [
+                { transform: 'translateY(0)' },
+                { transform: `translateY(-${distance}px)` },
+                { transform: `translateY(${distance}px)` },
+                { transform: `translateY(-${distance}px)` },
+                { transform: 'translateY(0)' },
+              ],
+              {
+                duration: 400,
+                easing: 'linear',
+              }
+            )
+          }}
           className={`fukanji-fish-track ${item.direction}`}
           style={{
-            top: `${item.top}%`,
+            top: `${item.worldY - cameraY}px`,
             animationDuration: `${item.duration}s`,
             animationDelay: `${item.delay}s`,
           }}
@@ -135,9 +316,15 @@ export default function MarineLife() {
                       height: item.species.height,
                       backgroundImage: `url("${item.species.image}")`,
                       backgroundSize:
-                        `${item.species.width * item.species.frames}px 192px`,
+                        `${item.species.width * item.species.frames}px ${item.species.height * item.species.rows}px`,
                       '--swim-distance':
                         `-${item.species.width * item.species.frames}px`,
+                      '--sprite-row':
+                        `-${item.species.variant * item.species.height}px`,
+                      animationTimingFunction:
+                        `steps(${item.species.frames})`,
+                      animationDuration:
+                        `${item.species.swimDuration}s`,
                       animationDelay: `${member.swimDelay}s`,
                     } as CSSProperties}
                   />

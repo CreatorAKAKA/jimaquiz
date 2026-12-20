@@ -12,7 +12,7 @@
 
 .fukanji-fish-track {
   position: absolute;
-  animation: fish-travel linear infinite;
+  animation: fish-travel linear forwards;
 }
 
 .fukanji-fish-track.left {
@@ -42,11 +42,12 @@
 
 @keyframes fish-swim {
   from {
-    background-position: 0 0;
+    background-position: 0 var(--sprite-row, 0px);
   }
 
   to {
-    background-position: var(--swim-distance) 0;
+    background-position:
+      var(--swim-distance) var(--sprite-row, 0px);
   }
 }
 
@@ -126,4 +127,48 @@
   50% {
     transform: translateY(-5px);
   }
+}
+
+.fukanji-marine-life {
+  transition: top 1.2s ease-in-out;
+}
+
+.fukanji-page.is-diving .fukanji-marine-life {
+  animation: dive-blur var(--dive-duration, 3000ms) linear;
+}
+
+@keyframes dive-blur {
+  0% {
+    filter: blur(0px);
+  }
+
+  15% {
+    filter: blur(0px);
+  }
+
+  33% {
+    filter: blur(3px);
+  }
+
+  45% {
+    filter: blur(0px);
+  }
+
+  100% {
+    filter: blur(0px);
+  }
+}
+
+.fukanji-fish-member {
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+}
+
+.fukanji-fish-track.is-fleeing .fukanji-fish-member {
+  pointer-events: none;
+}
+
+.fukanji-fish-track.is-fleeing .fukanji-fish {
+  animation-duration: 0.2s !important;
 }

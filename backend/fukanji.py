@@ -14,7 +14,7 @@ else:
 JMDICT_PATH = Path(jamdict_data.__file__).parent / "jamdict.db"
 
 DEPTH_SCALE = 100
-FUKA_PERCENTILE = 0.95
+FUKA_PERCENTILE = 0.90
 
 
 @lru_cache(maxsize=256)
@@ -45,12 +45,12 @@ def get_vocabulary_pool(target: str) -> dict:
 
 def calculate_depth(per_million: float | None) -> int:
     if per_million is None:
-        return 0
+        return 60
 
-    return max(
-        1,
+    return 60 + max(
+        0,
         round(DEPTH_SCALE * (2 - math.log10(per_million)))
-    )
+    ) * 3
 
 
 def evaluate_guess(target: str, word: str) -> dict:

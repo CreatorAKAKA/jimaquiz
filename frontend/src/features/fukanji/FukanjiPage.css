@@ -70,7 +70,7 @@
 
 .fukanji-history-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 0.5fr 2fr 1fr 1fr;
   padding: 12px;
   border-bottom: 1px solid #ffffff20;
 }
@@ -142,8 +142,30 @@
   overflow: visible;
 }
 
-.fukanji-page:has(.fukanji-surface) {
+.fukanji-page {
+  transition: padding-top 1.2s ease-in-out;
+}
+
+.fukanji-page.at-surface {
   padding-top: 200px;
+}
+
+.fukanji-page.leaving-surface {
+  padding-top: 40px;
+}
+
+.fukanji-page.leaving-surface .fukanji-surface {
+  animation: surface-departure 1.2s ease-in-out forwards;
+}
+
+@keyframes surface-departure {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-220px);
+  }
 }
 
 .fukanji-water-particles {
@@ -168,4 +190,33 @@
   to {
     transform: translateX(-100vw);
   }
+}
+
+.fukanji-suspense-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 5, 20, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+}
+
+.fukanji-page.is-suspense .fukanji-suspense-overlay {
+  opacity: 1;
+}
+
+.fukanji-page.is-suspense .fukanji-shark-sprite {
+  filter: brightness(1.2)
+          drop-shadow(0 0 18px #a5eaff80);
+}
+
+.fukanji-page {
+  pointer-events: none;
+}
+
+.fukanji-page input,
+.fukanji-page button,
+.fukanji-page a {
+  pointer-events: auto;
 }
