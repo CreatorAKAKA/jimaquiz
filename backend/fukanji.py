@@ -6,9 +6,9 @@ from pathlib import Path
 import jamdict_data
 
 if __package__:
-    from .frequency import get_word_frequency
+    from .frequency import get_lexical_frequency
 else:
-    from frequency import get_word_frequency
+    from frequency import get_lexical_frequency
 
 
 JMDICT_PATH = Path(jamdict_data.__file__).parent / "jamdict.db"
@@ -24,21 +24,43 @@ def get_vocabulary_pool(target: str) -> dict:
         uri=True,
     ) as db:
         rows = db.execute("""
-            SELECT text, idseq
-            FROM Kanji
-            WHERE instr(text, ?) > 0
+            SELECT k.text, k.idseq, v.text
+            FROM Kanji AS k
+            JOIN Kanji AS v ON k.idseq = v.idseq
+            WHERE instr(k.text, ?) > 0
         """, (target,)).fetchall()
+
+    entry_forms = {}
+    word_entries = {}
+
+    for word, entry_id, variant in rows:
+        entry_forms.setdefault(entry_id, set()).add(variant)
+        word_entries.setdefault(word, set()).add(entry_id)
+
+    entry_frequencies = {
+        entry_id: get_lexical_frequency(tuple(sorted(forms)))
+        for entry_id, forms in entry_forms.items()
+    }
 
     pool = {}
 
-    for word, entry_id in rows:
-        if word not in pool:
-            pool[word] = {
-                "entry_ids": [],
-                **get_word_frequency(word),
-            }
+    for word, entry_ids in word_entries.items():
+        frequencies = [
+            entry_frequencies[entry_id]
+            for entry_id in entry_ids
+            if entry_frequencies[entry_id]["per_million"] is not None
+        ]
 
-        pool[word]["entry_ids"].append(entry_id)
+        frequency = max(
+            frequencies,
+            key=lambda item: item["per_million"],
+            default={"per_million": None, "source": "unknown"},
+        )
+
+        pool[word] = {
+            "entry_ids": sorted(entry_ids),
+            **frequency,
+        }
 
     return pool
 
@@ -55,6 +77,11 @@ def calculate_depth(per_million: float | None) -> int:
 
 def evaluate_guess(target: str, word: str) -> dict:
     word = word.strip()
+    if word == target:
+        return {
+            "valid": False,
+            "reason": "standalone_kanji",
+        }
 
     if target not in word:
         return {
@@ -73,11 +100,19 @@ def evaluate_guess(target: str, word: str) -> dict:
     info = pool[word]
     frequency = info["per_million"]
 
-    known_frequencies = [
-        item["per_million"]
-        for item in pool.values()
-        if item["per_million"] is not None
-    ]
+    lexical_frequencies = {}
+
+    for form, item in pool.items():
+        if form == target:
+            continue
+
+        if item["per_million"] is None:
+            continue
+
+        key = tuple(item["entry_ids"])
+        lexical_frequencies[key] = item["per_million"]
+
+    known_frequencies = list(lexical_frequencies.values())
 
     percentile = None
 

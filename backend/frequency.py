@@ -27,3 +27,39 @@ def get_word_frequency(word: str) -> dict:
         "per_million": None,
         "source": "unknown",
     }
+
+@lru_cache(maxsize=50000)
+def get_lexical_frequency(forms: tuple[str, ...]) -> dict:
+    frequencies = [
+        get_word_frequency(form)
+        for form in set(forms)
+    ]
+
+    exact = [
+        item["per_million"]
+        for item in frequencies
+        if item["source"] == "exact"
+    ]
+
+    if exact:
+        return {
+            "per_million": sum(exact),
+            "source": "lexical_exact",
+        }
+
+    estimated = [
+        item["per_million"]
+        for item in frequencies
+        if item["source"] == "estimated"
+    ]
+
+    if estimated:
+        return {
+            "per_million": max(estimated),
+            "source": "lexical_estimated",
+        }
+
+    return {
+        "per_million": None,
+        "source": "unknown",
+    }
