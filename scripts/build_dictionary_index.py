@@ -1,7 +1,6 @@
 import sqlite3
 from pathlib import Path
 from time import perf_counter
-from jamdict import Jamdict
 import json
 import sys
 
@@ -9,13 +8,26 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.tokenizer import tokenize_example, merge_example_tokens
-INDEX_PATH = ROOT / "data" / "dictionary_index.db"
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--source", type=Path, required=True)
+parser.add_argument("--output", type=Path, required=True)
+args = parser.parse_args()
+
+JMDICT_PATH = args.source.resolve()
+INDEX_PATH = args.output.resolve()
+
+if not JMDICT_PATH.is_file():
+    raise FileNotFoundError(JMDICT_PATH)
+
+if INDEX_PATH.exists():
+    raise FileExistsError(INDEX_PATH)
 
 INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-jam = Jamdict()
 source = sqlite3.connect(
-    f"file:{jam._Jamdict__db_file}?mode=ro",
+    JMDICT_PATH.as_uri() + "?mode=ro",
     uri=True
 )
 

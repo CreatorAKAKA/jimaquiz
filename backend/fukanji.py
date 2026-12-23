@@ -3,15 +3,12 @@ import sqlite3
 from functools import lru_cache
 from pathlib import Path
 
-import jamdict_data
-
 if __package__:
     from .frequency import get_lexical_frequency
+    from .dictionary_config import JMDICT_PATH
 else:
     from frequency import get_lexical_frequency
-
-
-JMDICT_PATH = Path(jamdict_data.__file__).parent / "jamdict.db"
+    from dictionary_config import JMDICT_PATH
 
 DEPTH_SCALE = 100
 FUKA_PERCENTILE = 0.90

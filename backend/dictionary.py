@@ -1,4 +1,7 @@
-from jamdict import Jamdict
+if __package__:
+    from .dictionary_config import create_jamdict, INDEX_PATH
+else:
+    from dictionary_config import create_jamdict, INDEX_PATH
 from wordfreq import get_frequency_dict
 import math
 import sqlite3
@@ -40,7 +43,7 @@ def format_pos(pos):
     return labels.get(pos, pos)
 
 def get_word_info(word, reading):
-    jam = Jamdict()
+    jam = create_jamdict()
     result = jam.lookup(word)
     meanings = []
     parts_of_speech = []
@@ -88,7 +91,7 @@ def hiragana_to_katakana(text):
 
 def resolve_entry_id(word, reading, jam=None):
     if jam is None:
-        jam = Jamdict()
+        jam = create_jamdict()
 
     result = jam.lookup(
         word,
@@ -119,11 +122,7 @@ def resolve_entry_id(word, reading, jam=None):
 
     return None
 
-INDEX_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "data"
-    / "dictionary_index.db"
-)
+
 
 
 def search_english_entries(query, jam):
@@ -147,7 +146,7 @@ def search_english_entries(query, jam):
     return entries
 
 def get_reverse_xrefs(entry_id):
-    jam = Jamdict()
+    jam = create_jamdict()
 
     with sqlite3.connect(INDEX_PATH) as db:
         rows = db.execute("""
@@ -294,7 +293,7 @@ def search_dictionary(query="", limit=30, exact=False, entry_id=None):
     if not query and entry_id is None:
         return []
 
-    jam = Jamdict()
+    jam = create_jamdict()
     is_english = query.isascii() and any(
         char.isalpha() for char in query
     )
@@ -500,7 +499,7 @@ def search_dictionary(query="", limit=30, exact=False, entry_id=None):
     return results
 
 def search_kanji(query):
-    jam = Jamdict()
+    jam = create_jamdict()
     results = []
     seen = set()
 
