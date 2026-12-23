@@ -19,7 +19,8 @@ export default function Navbar({
     { label: 'Collections', path: '/collections' },
     { label: 'KanjiDex', path: '/kanjidex' },
     { label: 'Strokle', path: '/strokle' },
-    { label: 'Fukanji', path: '/fukanji' }
+    { label: 'Fukanji', path: '/fukanji' },
+    { label: 'Majitori', path: '/majitori' }
   ]
 
   return (

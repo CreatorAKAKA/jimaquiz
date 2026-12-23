@@ -1041,3 +1041,270 @@ def fukanji_alternatives(
             limit=None if limit == 0 else max(1, min(limit, 50)),
         ),
     }
+
+
+# マジとり
+from uuid import uuid4
+from threading import RLock
+from time import monotonic
+from majitori import (
+    MatchState,
+    Connection,
+    lookup_word,
+    choose_cpu_move,
+)
+
+MAJITORI_TURN_SECONDS = 15
+MAJITORI_SWITCH_BONUS = 5
+MAJITORI_MAX_KANJI_PENALTY = 5
+
+
+def majitori_kanji_penalty(word):
+    import unicodedata
+
+    count = sum(
+        unicodedata.name(char, "").startswith("CJK UNIFIED IDEOGRAPH")
+        for char in word
+    )
+
+    return min(
+        MAJITORI_MAX_KANJI_PENALTY,
+        max(0, count - 2),
+    )
+majitori_matches = {}
+majitori_lock = RLock()
+
+
+class MajitoriGuess(BaseModel):
+    match_id: str
+    word: str
+    entry_id: int | None = None
+    reading: str | None = None
+    route: str | None = None
+    character: str | None = None
+
+
+def majitori_snapshot(game):
+    match = game["match"]
+
+    from majitori import get_surviving_answers
+
+    if game["winner"] is not None:
+        if "surviving_answers" not in game:
+            game["surviving_answers"] = get_surviving_answers(match)
+
+
+    if game["winner"] is not None and "escape_history" not in game:
+        from majitori import analyze_match_history
+
+        game["escape_history"] = analyze_match_history(
+            game["starting_word"],
+            game["starting_reading"],
+            match.history,
+        )
+
+    return {
+        **match.snapshot(),
+        "match_id": game["id"],
+        "starting_word": game["starting_word"],
+        "starting_reading": game["starting_reading"],
+        "available_kanji": sorted(
+            match.current_word.kanji - match.banned_kanji
+        ),
+        "last_kana": match.current_word.last_kana,
+        "winner": game["winner"],
+        "surviving_answers": game.get("surviving_answers"),
+        "escape_history": game.get("escape_history"),
+        "switch_bonus": game["switch_bonus"],
+        "player_attack": game["player_attack"],
+        "cpu_attack": game["cpu_attack"],
+        "turn_seconds": game["turn_seconds"],
+        "last_player_route": game["last_player_route"],
+        "reason": game["reason"],
+        "remaining_ms": max(
+            0, round((game["deadline"] - monotonic()) * 1000)
+        ),
+    }
+
+
+def majitori_expire(game):
+    if game["winner"] is None and monotonic() >= game["deadline"]:
+        game["winner"] = "cpu"
+        game["reason"] = "timeout"
+
+
+@app.post("/api/majitori/start")
+def majitori_start():
+    from majitori import choose_starting_word
+
+    starting = choose_starting_word()
+
+    with majitori_lock:
+        game = {
+            "id": uuid4().hex,
+            "match": MatchState(starting),
+            "starting_word": starting.word,
+            "last_player_route": None,
+            "switch_bonus": False,
+            "player_attack": 0,
+            "cpu_attack": 0,
+            "turn_seconds": MAJITORI_TURN_SECONDS,
+            "starting_reading": starting.reading,
+            "winner": None,
+            "reason": None,
+            "deadline": monotonic() + MAJITORI_TURN_SECONDS,
+        }
+
+        majitori_matches[game["id"]] = game
+
+        return majitori_snapshot(game)
+
+
+@app.get("/api/majitori/state/{match_id}")
+def majitori_state(match_id: str):
+    with majitori_lock:
+        game = majitori_matches.get(match_id)
+
+        if game is None:
+            raise HTTPException(404, "Match not found")
+
+        majitori_expire(game)
+        return majitori_snapshot(game)
+
+
+@app.post("/api/majitori/guess")
+def majitori_guess(payload: MajitoriGuess):
+    with majitori_lock:
+        game = majitori_matches.get(payload.match_id)
+
+        if game is None:
+            raise HTTPException(404, "Match not found")
+
+        majitori_expire(game)
+
+        if game["winner"] is not None:
+            return {
+                "status": "finished",
+                "state": majitori_snapshot(game),
+            }
+
+        match = game["match"]
+        candidates = lookup_word(payload.word)
+
+        options = []
+
+        for candidate in candidates:
+            for connection in match.get_available_connections(candidate):
+                options.append({
+                    "entry_id": candidate.entry_id,
+                    "word": candidate.word,
+                    "reading": candidate.reading,
+                    "route": connection.route,
+                    "character": connection.character,
+                })
+
+        if not options:
+            return {
+                "status": "invalid",
+                "reason": "No valid connection",
+                "state": majitori_snapshot(game),
+            }
+
+        if payload.route is not None:
+            options = [
+                option for option in options
+                if option["route"] == payload.route
+                and (
+                    payload.character is None
+                    or option["character"] == payload.character
+                )
+            ]
+
+        if not options:
+            return {
+                "status": "invalid",
+                "reason": "Invalid selected connection",
+                "state": majitori_snapshot(game),
+            }
+
+        previous_route = game["last_player_route"]
+
+        options.sort(key=lambda option: (
+            not (
+                previous_route is not None
+                and option["route"] != previous_route
+            ),
+            option["route"] != "kana",
+            option["character"],
+            option["entry_id"],
+            option["reading"],
+        ))
+
+        selected = options[0]
+
+        candidate = next(
+            entry for entry in candidates
+            if entry.entry_id == selected["entry_id"]
+            and entry.reading == selected["reading"]
+        )
+
+        majitori_expire(game)
+
+        if game["winner"] is not None:
+            return {
+                "status": "finished",
+                "state": majitori_snapshot(game),
+            }
+
+        match.play(
+            candidate,
+            Connection(
+                selected["route"],
+                selected["character"],
+            ),
+        )
+
+        previous_route = game["last_player_route"]
+        current_route = selected["route"]
+
+        game["switch_bonus"] = (
+            previous_route is not None
+            and previous_route != current_route
+        )
+
+        game["last_player_route"] = current_route
+
+        game["turn_seconds"] = (
+            MAJITORI_TURN_SECONDS
+            + (MAJITORI_SWITCH_BONUS if game["switch_bonus"] else 0)
+        )
+
+        game["player_attack"] = majitori_kanji_penalty(
+            candidate.word
+        )
+        game["cpu_attack"] = 0
+
+        cpu_move = choose_cpu_move(match, game["player_attack"])
+
+        if cpu_move is None:
+            game["winner"] = "player"
+            game["reason"] = "no_legal_moves"
+        else:
+            match.play(
+                cpu_move.vocabulary,
+                cpu_move.connection,
+            )
+
+        if cpu_move is not None:
+            game["cpu_attack"] = majitori_kanji_penalty(
+                cpu_move.vocabulary.word
+            )
+
+            game["turn_seconds"] -= game["cpu_attack"]
+
+        game["deadline"] = monotonic() + game["turn_seconds"]
+
+        return {
+            "status": "accepted",
+            "state": majitori_snapshot(game),
+        }
