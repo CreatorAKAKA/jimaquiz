@@ -1,17 +1,26 @@
-export function getRarity(
-  percentile?: number | null,
-  fuka?: boolean
-) {
-  if (fuka) return '鱶'
-  if ((percentile ?? 0) >= 0.70) return 'フグ'
-  if ((percentile ?? 0) >= 0.45) return 'イルカ'
-  if ((percentile ?? 0) >= 0.20) return 'シャケ'
-  return 'マグロ'
+export type Rarity =
+  | 'fuka'
+  | 'fugu'
+  | 'iruka'
+  | 'shake'
+  | 'maguro'
+
+const RARITY_LABELS: Record<Rarity, string> = {
+  fuka: '鱶',
+  fugu: 'フグ',
+  iruka: 'イルカ',
+  shake: 'シャケ',
+  maguro: 'マグロ',
 }
 
-export function isRare(
-  percentile?: number | null,
-  fuka?: boolean
-) {
-  return !!fuka || (percentile ?? 0) >= 0.45
+export function getRarity(rarity?: Rarity) {
+  return rarity ? RARITY_LABELS[rarity] : '—'
+}
+
+export function isRare(rarity?: Rarity) {
+  return (
+    rarity === 'fuka' ||
+    rarity === 'fugu' ||
+    rarity === 'iruka'
+  )
 }

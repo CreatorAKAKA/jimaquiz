@@ -1,4 +1,5 @@
 import targetPools from './targetPools.json'
+import jlptTargetPools from './jlptTargetPools.json'
 import { ZONE_DEPTHS } from './depthConfig'
 
 
@@ -33,9 +34,16 @@ export function getZone(depth: number) {
 
 export function getNextTarget(
   depth: number,
-  currentTarget = ''
+  currentTarget = '',
+  mode: 'original' | 'jlpt' = 'original'
 ): string {
-  const candidates = [...getZone(depth).kanji]
+  const zone = getZone(depth)
+
+  const pool = mode === 'jlpt'
+    ? jlptTargetPools[zone.name as keyof typeof jlptTargetPools]
+    : zone.kanji
+
+  const candidates = [...pool]
     .filter(kanji => kanji !== currentTarget)
 
   return candidates[

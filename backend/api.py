@@ -967,6 +967,7 @@ def update_hotbar(request: HotbarUpdateRequest):
 class FukanjiGuess(BaseModel):
     target: str
     word: str
+    mode: str = "original"
 
 
 @app.post("/api/fukanji/guess")
@@ -977,7 +978,17 @@ def fukanji_guess(payload: FukanjiGuess):
             detail="Target must be one character"
         )
 
-    return evaluate_guess(payload.target, payload.word)
+    if payload.mode not in ("original", "jlpt"):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Fukanji mode",
+        )
+
+    return evaluate_guess(
+        payload.target,
+        payload.word,
+        mode=payload.mode,
+    )
 
 
 @app.get("/api/fukanji/pool/{target}")

@@ -8,9 +8,15 @@ import MarineLife from './MarineLife'
 import { DEPTH_SCALE } from './depthConfig'
 import { DIVE_DURATION } from './depthConfig'
 import { getRarity, isRare } from './rarity'
+import type { Rarity } from './rarity'
 
+
+type GameMode = 'original' | 'jlpt'
 
 type GuessResult = {
+  mode?: GameMode
+  jlpt_level?: string | null
+  rarity_source?: 'corpus' | 'jlpt'
   valid: boolean
   reason?: string
   word?: string
@@ -18,11 +24,13 @@ type GuessResult = {
   frequency?: number | null
   frequency_source?: string
   rarity_percentile?: number | null
+  rarity?: Rarity
   fuka?: boolean
   target?: string
 }
 
 export default function FukanjiPage() {
+  const [mode, setMode] = useState<GameMode>('original')
   const [target, setTarget] = useState(
     () => getNextTarget(0)
   )
@@ -127,7 +135,8 @@ export default function FukanjiPage() {
           },
           body: JSON.stringify({
             target,
-            word: guess
+            word: guess,
+            mode
           })
         }
       )
@@ -143,7 +152,7 @@ export default function FukanjiPage() {
       if (data.valid) {
         setResult(null)
 
-        if (isRare(data.rarity_percentile, data.fuka)) {
+        if (isRare(data.rarity)) {
           setSuspense(true)
 
           await new Promise(resolve =>
@@ -174,7 +183,7 @@ export default function FukanjiPage() {
           setLeavingSurface(false)
         }
 
-        setTarget(getNextTarget(nextDepth, target))
+        setTarget(getNextTarget(nextDepth, target, mode))
         setDiving(false)
         setSuspense(false)
         setResult(data)
@@ -226,6 +235,36 @@ export default function FukanjiPage() {
 
       <h1>FUKANJI</h1>
 
+      <div className="fukanji-mode-selector">
+        <button
+          type="button"
+          className={mode === 'original' ? 'selected' : ''}
+          disabled={loading || diving || history.length > 0}
+          onClick={() => {
+            setMode('original')
+            setTarget(getNextTarget(0, target, 'original'))
+            setResult(null)
+            setWord('')
+          }}
+        >
+          Original
+        </button>
+
+        <button
+          type="button"
+          className={mode === 'jlpt' ? 'selected' : ''}
+          disabled={loading || diving || history.length > 0}
+          onClick={() => {
+            setMode('jlpt')
+            setTarget(getNextTarget(0, target, 'jlpt'))
+            setResult(null)
+            setWord('')
+          }}
+        >
+          JLPT
+        </button>
+      </div>
+
       <div className="fukanji-depth">
         {displayDepth} m
       </div>
@@ -264,6 +303,12 @@ export default function FukanjiPage() {
           {result.valid ? (
             <>
               <h2>{result.word}</h2>
+
+              {mode === 'jlpt' && result.jlpt_level && (
+                <span className="fukanji-jlpt-badge">
+                  {result.jlpt_level}
+                </span>
+              )}
               <p>{result.depth} m</p>
 
               {result.fuka && (
@@ -290,7 +335,7 @@ export default function FukanjiPage() {
           >
             <span>{guess.target}</span>
             <span>{guess.word}</span>
-            <span>{getRarity(guess.rarity_percentile, guess.fuka)}</span>
+            <span>{getRarity(guess.rarity)}</span>
             <span>{guess.depth} m</span>
           </div>
         ))}

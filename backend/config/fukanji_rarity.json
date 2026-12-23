@@ -1,0 +1,50 @@
+{
+    "version": "experimental_v1",
+    "global_fuka_fraction": 0.39,
+    "minimum_target_fuka_fraction": 0.2,
+    "unknown_is_fuka": true,
+    "unknown_base_depth": 1000,
+    "unknown_length_scale": 500,
+    "manual_fuka_overrides": [
+        "殉ずる",
+        "殉国",
+        "翌檜",
+        "翌々週",
+        "総理官邸",
+        "本邸",
+        "嫉妬に狂う",
+        "焼餅を妬く",
+        "賀茂茄子",
+        "蔑する",
+        "殴り込む",
+        "新刊紹介",
+        "播但線",
+        "擁護論",
+        "雌滝",
+        "各般",
+        "各人各様",
+        "建碑",
+        "賛成論"
+    ],
+    "rarity_percentile_boundaries": {
+        "fuka": 0.3899975231452039,
+        "fugu": 0.704484446021301,
+        "iruka": 0.9196361031710436,
+        "shake": 0.9862099435678758
+    },
+    "frequency_thresholds": {
+        "fuka": 0.02123270756642656,
+        "fugu": 0.2123270756642656,
+        "iruka": 2.123270756642656,
+        "shake": 21.23270756642656
+    },
+    "known_depth": {
+        "minimum": 50,
+        "fuka_base": 1000,
+        "log10_scale": 300,
+        "maximum": 3000
+    },
+    "promoted_fuka_minimum_depth": 1000,
+    "rarity_method": "exponential",
+    "rarity_frequency_multiplier": 10
+}

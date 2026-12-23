@@ -1,79 +1,240 @@
+import json
 import math
 import sqlite3
+from bisect import bisect_right
+from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
 
-if __package__:
-    from .frequency import get_lexical_frequency
-    from .dictionary_config import JMDICT_PATH
-else:
-    from frequency import get_lexical_frequency
-    from dictionary_config import JMDICT_PATH
+ROOT = Path(__file__).resolve().parent.parent
+FREQUENCY_DB = ROOT / "data/fukanji/lexical_frequency.db"
+CONFIG_PATH = ROOT / "backend/config/fukanji_rarity.json"
+JLPT_DB = ROOT / "data/dictionary_index_updated.db"
 
-DEPTH_SCALE = 100
-FUKA_PERCENTILE = 0.90
+JLPT_RARITIES = {
+    "N5": ("maguro", 50, 99),
+    "N4": ("shake", 100, 399),
+    "N3": ("iruka", 400, 699),
+    "N2": ("fugu", 700, 999),
+    "N1": ("fuka", 1000, None),
+}
+
+CONFIG = json.loads(CONFIG_PATH.read_text())
+THRESHOLDS = CONFIG["frequency_thresholds"]
+DEPTH_CONFIG = CONFIG["known_depth"]
+
+
+def connect():
+    return sqlite3.connect(
+        FREQUENCY_DB.resolve().as_uri() + "?mode=ro",
+        uri=True,
+    )
+
+
+@lru_cache(maxsize=1)
+def get_manual_overrides():
+    words = CONFIG["manual_fuka_overrides"]
+    placeholders = ",".join("?" for _ in words)
+
+    with closing(connect()) as db:
+        rows = db.execute(
+            f"""
+            SELECT DISTINCT entry_id
+            FROM form_entries
+            WHERE word IN ({placeholders})
+            """,
+            words,
+        ).fetchall()
+
+    return frozenset(row[0] for row in rows)
+
+
+@lru_cache(maxsize=1)
+def get_global_frequencies():
+    with closing(connect()) as db:
+        rows = db.execute("""
+            SELECT l.per_million
+            FROM lexical_frequency AS l
+            JOIN (
+                SELECT DISTINCT entry_id
+                FROM form_entries
+                WHERE length(word) > 1
+                  AND (
+                      word GLOB '*[㐀-䶿]*'
+                      OR word GLOB '*[一-鿿]*'
+                  )
+            ) AS eligible
+                ON eligible.entry_id = l.entry_id
+            WHERE l.per_million IS NOT NULL
+            ORDER BY l.per_million
+        """).fetchall()
+
+    return tuple(row[0] for row in rows)
+
+
+def get_rarity(frequency, promoted=False):
+    if promoted or frequency is None:
+        return "fuka"
+
+    for tier in ("fuka", "fugu", "iruka", "shake"):
+        if frequency <= THRESHOLDS[tier]:
+            return tier
+
+    return "maguro"
+
+
+def calculate_depth(
+    per_million: float | None,
+    shortest_length: int = 2,
+    promoted: bool = False,
+) -> int:
+    if per_million is None:
+        return round(
+            CONFIG["unknown_base_depth"]
+            + CONFIG["unknown_length_scale"]
+            * math.log2(max(1, shortest_length))
+        )
+
+    if per_million <= 0:
+        return DEPTH_CONFIG["maximum"]
+
+    depth = round(
+        DEPTH_CONFIG["fuka_base"]
+        + DEPTH_CONFIG["log10_scale"]
+        * math.log10(
+            THRESHOLDS["fuka"] / per_million
+        )
+    )
+
+    if promoted:
+        depth = max(
+            depth,
+            CONFIG["promoted_fuka_minimum_depth"],
+        )
+
+    return max(
+        DEPTH_CONFIG["minimum"],
+        min(DEPTH_CONFIG["maximum"], depth),
+    )
 
 
 @lru_cache(maxsize=256)
 def get_vocabulary_pool(target: str) -> dict:
-    with sqlite3.connect(
-        JMDICT_PATH.resolve().as_uri() + "?mode=ro",
-        uri=True,
-    ) as db:
+    with closing(connect()) as db:
         rows = db.execute("""
-            SELECT k.text, k.idseq, v.text
-            FROM Kanji AS k
-            JOIN Kanji AS v ON k.idseq = v.idseq
-            WHERE instr(k.text, ?) > 0
+            SELECT
+                f.word,
+                f.entry_id,
+                l.per_million,
+                l.shortest_length
+            FROM form_entries AS f
+            JOIN lexical_frequency AS l
+                ON f.entry_id = l.entry_id
+            WHERE instr(f.word, ?) > 0
         """, (target,)).fetchall()
 
-    entry_forms = {}
-    word_entries = {}
+    grouped = {}
 
-    for word, entry_id, variant in rows:
-        entry_forms.setdefault(entry_id, set()).add(variant)
-        word_entries.setdefault(word, set()).add(entry_id)
+    for word, entry_id, frequency, shortest_length in rows:
+        if word == target:
+            continue
 
-    entry_frequencies = {
-        entry_id: get_lexical_frequency(tuple(sorted(forms)))
-        for entry_id, forms in entry_forms.items()
-    }
+        grouped.setdefault(word, []).append({
+            "entry_id": entry_id,
+            "per_million": frequency,
+            "shortest_length": shortest_length,
+        })
 
+    overrides = get_manual_overrides()
     pool = {}
 
-    for word, entry_ids in word_entries.items():
-        frequencies = [
-            entry_frequencies[entry_id]
-            for entry_id in entry_ids
-            if entry_frequencies[entry_id]["per_million"] is not None
+    for word, entries in grouped.items():
+        known = [
+            entry for entry in entries
+            if entry["per_million"] is not None
         ]
 
-        frequency = max(
-            frequencies,
-            key=lambda item: item["per_million"],
-            default={"per_million": None, "source": "unknown"},
-        )
+        if known:
+            selected = max(
+                known,
+                key=lambda e: (
+                    e["per_million"],
+                    -e["entry_id"],
+                ),
+            )
+        else:
+            selected = min(
+                entries,
+                key=lambda e: (
+                    e["shortest_length"],
+                    e["entry_id"],
+                ),
+            )
+
+        frequency = selected["per_million"]
+        promoted = selected["entry_id"] in overrides
 
         pool[word] = {
-            "entry_ids": sorted(entry_ids),
-            **frequency,
+            "entry_ids": sorted({
+                e["entry_id"] for e in entries
+            }),
+            "scoring_entry_id": selected["entry_id"],
+            "per_million": frequency,
+            "shortest_length": selected["shortest_length"],
+            "source": (
+                "corpus_lexical"
+                if frequency is not None
+                else "unknown"
+            ),
+            "promoted": promoted,
+            "rarity": get_rarity(frequency, promoted),
         }
 
     return pool
 
 
-def calculate_depth(per_million: float | None) -> int:
-    if per_million is None:
-        return 60
+@lru_cache(maxsize=1)
+def get_jlpt_levels():
+    with closing(sqlite3.connect(
+        JLPT_DB.resolve().as_uri() + "?mode=ro",
+        uri=True,
+    )) as db:
+        rows = db.execute("""
+            SELECT entry_id, word, level
+            FROM jlpt_vocab
+        """).fetchall()
 
-    return 60 + max(
-        0,
-        round(DEPTH_SCALE * (2 - math.log10(per_million)))
-    ) * 3
+    exact = {}
+    entries = {}
+
+    for entry_id, word, level in rows:
+        if level not in JLPT_RARITIES:
+            continue
+
+        exact.setdefault((entry_id, word), set()).add(level)
+        entries.setdefault(entry_id, set()).add(level)
+
+    return exact, entries
 
 
-def evaluate_guess(target: str, word: str) -> dict:
+def get_jlpt_level(word, entry_id):
+    exact, entries = get_jlpt_levels()
+
+    levels = exact.get((entry_id, word))
+
+    if not levels:
+        levels = entries.get(entry_id)
+
+    return max(levels) if levels else None
+
+
+def evaluate_guess(
+    target: str,
+    word: str,
+    mode: str = "original",
+) -> dict:
     word = word.strip()
+
     if word == target:
         return {
             "valid": False,
@@ -96,39 +257,58 @@ def evaluate_guess(target: str, word: str) -> dict:
 
     info = pool[word]
     frequency = info["per_million"]
+    rarity = info["rarity"]
 
-    lexical_frequencies = {}
+    depth = calculate_depth(
+        frequency,
+        info["shortest_length"],
+        info["promoted"],
+    )
 
-    for form, item in pool.items():
-        if form == target:
-            continue
+    jlpt_level = None
+    rarity_source = "corpus"
 
-        if item["per_million"] is None:
-            continue
+    if mode == "jlpt":
+        jlpt_level = get_jlpt_level(
+            word,
+            info["scoring_entry_id"],
+        )
 
-        key = tuple(item["entry_ids"])
-        lexical_frequencies[key] = item["per_million"]
+        if jlpt_level:
+            rarity, minimum, maximum = JLPT_RARITIES[jlpt_level]
 
-    known_frequencies = list(lexical_frequencies.values())
+            depth = max(minimum, depth)
+
+            if maximum is not None:
+                depth = min(maximum, depth)
+
+            rarity_source = "jlpt"
 
     percentile = None
 
-    if frequency is not None and known_frequencies:
-        percentile = sum(
-            f > frequency for f in known_frequencies
-        ) / len(known_frequencies)
+    if frequency is not None:
+        frequencies = get_global_frequencies()
+
+        if frequencies:
+            percentile = (
+                len(frequencies)
+                - bisect_right(frequencies, frequency)
+            ) / len(frequencies)
 
     return {
         "valid": True,
         "word": word,
         "target": target,
         "entry_ids": info["entry_ids"],
+        "scoring_entry_id": info["scoring_entry_id"],
         "frequency": frequency,
         "frequency_source": info["source"],
-        "depth": calculate_depth(frequency),
+        "depth": depth,
+        "mode": mode,
+        "jlpt_level": jlpt_level,
+        "rarity_source": rarity_source,
         "rarity_percentile": percentile,
-        "fuka": (
-            percentile is not None
-            and percentile >= FUKA_PERCENTILE
-        ),
+        "rarity": rarity,
+        "promoted": info["promoted"],
+        "fuka": rarity == "fuka",
     }

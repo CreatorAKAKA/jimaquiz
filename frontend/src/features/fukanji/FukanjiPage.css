@@ -220,3 +220,43 @@
 .fukanji-page a {
   pointer-events: auto;
 }
+.fukanji-mode-selector {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px auto 16px;
+  position: relative;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.fukanji-mode-selector button {
+  padding: 6px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.15);
+  color: white;
+  cursor: pointer;
+}
+
+.fukanji-mode-selector button.selected {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: white;
+}
+
+.fukanji-mode-selector button:disabled {
+  cursor: default;
+}
+
+.fukanji-mode-selector button:disabled:not(.selected) {
+  opacity: 0.35;
+}
+
+.fukanji-jlpt-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+  font-weight: 600;
+}

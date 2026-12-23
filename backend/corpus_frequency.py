@@ -3,29 +3,66 @@ import sqlite3
 from functools import lru_cache
 from pathlib import Path
 
-from wordfreq import get_frequency_dict, word_frequency
+from wordfreq import get_frequency_dict
 
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 JA_FREQUENCIES = get_frequency_dict("ja")
 
-FINEWEB_DB = DATA_DIR / "fineweb" / "train_frequency.db"
+FINEWEB_DB = DATA_DIR / "fineweb" / "combined_11m_frequency.db"
+WIKIPEDIA_DB = DATA_DIR / "wikipedia" / "frequency.db"
 NWJC_DB = DATA_DIR / "nwjc" / "frequency.db"
 
-FINEWEB_TOTAL_CHARACTERS = 1_458_676_705
 NWJC_TOTAL_TOKENS = 22_658_573_924
 
+SOURCE_WEIGHTS = {
+    "fineweb": 0.35,
+    "nwjc": 0.30,
+    "wordfreq": 0.20,
+    "wikipedia": 0.15,
+}
 
-def query_database(path, sql, parameters):
-    if not path.exists():
-        return None
+CALIBRATION = {
+    "fineweb": (0.467, 1.572, 1.545, 1.625, 1.608, 1.376),
+    "wikipedia": (0.2530, 1.0313, 1.9545, 2.3998, 2.3886, 1.6250),
+    "nwjc": (1.337, 0.916, 0.832, 0.843, 1.019, 1.178),
+}
 
-    with sqlite3.connect(
+
+def connect(path):
+    return sqlite3.connect(
         path.resolve().as_uri() + "?mode=ro",
         uri=True,
-    ) as db:
-        return db.execute(sql, parameters).fetchone()
+    )
+
+
+@lru_cache(maxsize=1)
+def load_corpus_data():
+    corpora = {}
+
+    for name, path in [
+        ("fineweb", FINEWEB_DB),
+        ("wikipedia", WIKIPEDIA_DB),
+    ]:
+        with connect(path) as db:
+            metadata = dict(db.execute(
+                "SELECT key, value FROM metadata"
+            ))
+
+            rows = {
+                word: (occurrences, documents)
+                for word, occurrences, documents in db.execute(
+                    "SELECT word, occurrences, documents FROM frequency"
+                )
+            }
+
+        corpora[name] = {
+            "total": int(metadata["total_characters"]),
+            "rows": rows,
+        }
+
+    return corpora
 
 
 @lru_cache(maxsize=50000)
@@ -33,66 +70,67 @@ def get_corpus_frequency(word: str) -> dict:
     sources = {}
     counts = {}
 
+    length_index = min(max(len(word), 1), 6) - 1
+
     exact = JA_FREQUENCIES.get(word, 0)
 
     if exact > 0:
         sources["wordfreq"] = exact * 1_000_000
 
-    fineweb = query_database(
-        FINEWEB_DB,
-        "SELECT occurrences, documents FROM frequency WHERE word = ?",
-        (word,),
-    )
+    for name, corpus in load_corpus_data().items():
+        observed = corpus["rows"].get(word)
 
-    if fineweb and fineweb[0] > 0:
-        factor = 0.5 if len(word) == 1 else 1.6
+        if observed and observed[0] > 0:
+            occurrences, documents = observed
 
-        sources["fineweb"] = (
-            fineweb[0]
-            / FINEWEB_TOTAL_CHARACTERS
-            * 1_000_000
-            * factor
-        )
+            sources[name] = (
+                occurrences / corpus["total"]
+                * 1_000_000
+                * CALIBRATION[name][length_index]
+            )
 
-        counts["fineweb_occurrences"] = fineweb[0]
-        counts["fineweb_documents"] = fineweb[1]
+            counts[f"{name}_occurrences"] = occurrences
+            counts[f"{name}_documents"] = documents
 
-    nwjc = query_database(
-        NWJC_DB,
-        "SELECT count FROM surface_frequency WHERE word = ?",
-        (word,),
-    )
+    with connect(NWJC_DB) as db:
+        nwjc = db.execute(
+            "SELECT count FROM surface_frequency WHERE word = ?",
+            (word,),
+        ).fetchone()
 
     if nwjc and nwjc[0] > 0:
-        factor = 1.3 if len(word) == 1 else 1.0
-
         sources["nwjc"] = (
-            nwjc[0]
-            / NWJC_TOTAL_TOKENS
+            nwjc[0] / NWJC_TOTAL_TOKENS
             * 1_000_000
-            * factor
+            * CALIBRATION["nwjc"][length_index]
         )
 
         counts["nwjc_occurrences"] = nwjc[0]
 
-    if sources:
-        combined = math.exp(
-            sum(math.log(value) for value in sources.values())
-            / len(sources)
-        )
-
+    if not sources:
         return {
-            "per_million": combined,
-            "source": "corpus_observed",
-            "sources": sources,
-            "counts": counts,
+            "per_million": None,
+            "source": "unknown",
+            "sources": {},
+            "counts": {},
+            "source_count": 0,
         }
 
-    estimated = word_frequency(word, "ja")
+    total_weight = sum(
+        SOURCE_WEIGHTS[name] for name in sources
+    )
+
+    combined = math.exp(
+        sum(
+            SOURCE_WEIGHTS[name] * math.log(value)
+            for name, value in sources.items()
+        ) / total_weight
+    )
 
     return {
-        "per_million": estimated * 1_000_000 if estimated > 0 else None,
-        "source": "estimated" if estimated > 0 else "unknown",
-        "sources": {},
-        "counts": {},
+        "per_million": combined,
+        "source": "corpus_observed",
+        "sources": sources,
+        "counts": counts,
+        "source_count": len(sources),
     }
