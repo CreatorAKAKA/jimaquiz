@@ -1,0 +1,41 @@
+.fukanji-button-bubble {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid #d5f5ffbb;
+
+  background: radial-gradient(
+    circle at 30% 25%,
+    #ffffffcc 0%,
+    #c5efff33 25%,
+    #8edbff11 65%,
+    #8edbff55 100%
+  );
+
+  animation: fukanji-button-bubble-rise
+    800ms ease-out forwards;
+}
+
+@keyframes fukanji-button-bubble-rise {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 0.9;
+  }
+
+  65% {
+    opacity: 0.6;
+  }
+
+  100% {
+    transform:
+      translate(var(--drift), var(--rise))
+      scale(1.15);
+    opacity: 0;
+  }
+}

@@ -1,3 +1,4 @@
+import type { Environment } from './environment'
 import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { getMovement } from './movement'
@@ -66,7 +67,16 @@ function createFish(
   }
 }
 
-export default function MarineLife({ depth }: { depth: number }) {
+export default function MarineLife({
+  depth,
+  environment,
+}: {
+  depth: number
+  environment: Environment
+}) {
+  const groupCount = environment === 'night'
+    ? FISH_GROUP_COUNT / 2
+    : FISH_GROUP_COUNT
   const marineRef = useRef<HTMLDivElement>(null)
   const nextId = useRef(FISH_GROUP_COUNT)
   const fishClicks = useRef(
@@ -79,7 +89,7 @@ export default function MarineLife({ depth }: { depth: number }) {
   const cameraY = depth * PIXELS_PER_METER
 
   const [fish, setFish] = useState(() =>
-    Array.from({ length: FISH_GROUP_COUNT }, (_, index) =>
+    Array.from({ length: groupCount }, (_, index) =>
       createFish(
         index,
         depth,
@@ -125,6 +135,29 @@ export default function MarineLife({ depth }: { depth: number }) {
       })
     )
   }, [cameraY, depth, viewportHeight, fish])
+
+  useEffect(() => {
+    setFish(previous => {
+      if (previous.length === groupCount) return previous
+
+      if (previous.length > groupCount) {
+        return previous.slice(0, groupCount)
+      }
+
+      return [
+        ...previous,
+        ...Array.from(
+          { length: groupCount - previous.length },
+          () => createFish(
+            nextId.current++,
+            depth,
+            false,
+            cameraY + 80 + Math.random() * viewportHeight
+          )
+        ),
+      ]
+    })
+  }, [groupCount, depth, cameraY, viewportHeight])
 
   const [bubbles] = useState(() =>
     Array.from({ length: 18 }, (_, index) => {

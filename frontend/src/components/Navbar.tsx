@@ -23,7 +23,7 @@ export default function Navbar({
   ]
 
   return (
-    <header className="navbar">
+    <header className={`navbar ${pathname === '/fukanji' ? 'navbar-pixel' : ''}`}>
       <button
         className="navbar-logo"
         onClick={() => navigate('/')}
@@ -35,14 +35,15 @@ export default function Navbar({
         {links.map(({ label, path }) => (
           <button
             key={path}
-            className={
+            className={[
               pathname === path ||
               (path === '/collections' &&
                 (pathname.startsWith('/collections/') ||
                  pathname.startsWith('/sets/')))
                 ? 'active'
-                : ''
-            }
+                : '',
+              path === '/fukanji' ? 'nav-fukanji' : ''
+            ].filter(Boolean).join(' ')}
             onClick={() =>
               path === '/review'
                 ? onReview()

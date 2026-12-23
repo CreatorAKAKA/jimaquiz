@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
+
 .fukanji-page {
   min-height: 80vh;
   padding: 40px 24px;
@@ -259,4 +261,216 @@
   background: rgba(255, 255, 255, 0.2);
   font-size: 12px;
   font-weight: 600;
+}
+
+.fukanji-end-dive {
+  position: relative;
+  z-index: 5;
+  margin: 24px auto;
+  padding: 8px 20px;
+  background: #ffffff12;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.fukanji-end-dive:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fukanji-depth-multiplier {
+  position: relative;
+  z-index: 5;
+  color: #ffd477;
+  font-size: 24px;
+  font-weight: 700;
+  text-shadow: 0 0 16px #ffd47766;
+  margin: 4px auto;
+}
+
+.fukanji-start-dive {
+  position: relative;
+  z-index: 5;
+  margin: 24px auto;
+  padding: 16px 64px;
+  border: 1px solid #a8eaff;
+  border-radius: 12px;
+  background: #80e5f5;
+  color: #102d43;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 0 24px #80e5f544;
+}
+
+.fukanji-start-dive:hover {
+  background: #b8f3ff;
+}
+
+.fukanji-timer {
+  position: relative;
+  z-index: 5;
+  width: min(280px, 80%);
+  margin: 8px auto 16px;
+  color: #a8eaff;
+}
+
+.fukanji-timer-label {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
+}
+
+.fukanji-timer-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff20;
+  overflow: hidden;
+}
+
+.fukanji-timer-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #80e5f5;
+  transition: width 50ms linear;
+}
+
+.fukanji-timer.urgent {
+  color: #ff7777;
+}
+
+.fukanji-timer.urgent .fukanji-timer-fill {
+  background: #ff7777;
+}
+
+
+
+.fukanji-page,
+.fukanji-results {
+  font-family: 'DotGothic16', monospace;
+}
+
+.fukanji-page button,
+.fukanji-page input,
+.fukanji-results button {
+  font-family: inherit;
+}
+
+.fukanji-page h1,
+.fukanji-results h1,
+.fukanji-target,
+.fukanji-depth,
+.fukanji-final-depth {
+  font-weight: 400;
+}
+
+.fukanji-page,
+.fukanji-results,
+.fukanji-page h1,
+.fukanji-results h1,
+.fukanji-page button,
+.fukanji-page input,
+.fukanji-results button,
+.fukanji-target,
+.fukanji-depth,
+.fukanji-final-depth {
+  font-weight: 700;
+  -webkit-text-stroke: 0.7px currentColor;
+}
+
+.fukanji-page {
+  padding-top: 100px;
+}
+
+.fukanji-page.at-surface {
+  padding-top: 240px;
+}
+
+.fukanji-page.leaving-surface {
+  padding-top: 100px;
+}
+
+.fukanji-results {
+  padding-top: 100px;
+}
+
+.fukanji-page.at-surface {
+  padding-top: 290px;
+}
+
+.fukanji-page.leaving-surface {
+  padding-top: 100px;
+}
+
+@keyframes surface-departure {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-270px);
+  }
+}
+
+/* Environmental creature lighting */
+
+.fukanji-page {
+  --shark-brightness: 1;
+  --fish-brightness: 1;
+}
+
+.fukanji-page.environment-dawn {
+  --shark-brightness: 0.85;
+  --fish-brightness: 0.75;
+}
+
+.fukanji-page.environment-dusk {
+  --shark-brightness: 0.8;
+  --fish-brightness: 0.7;
+}
+
+.fukanji-page.environment-night {
+  --shark-brightness: 0.65;
+  --fish-brightness: 0.45;
+}
+
+.fukanji-shark {
+  filter: brightness(var(--shark-brightness));
+  transition: filter 2s ease;
+}
+
+.fukanji-page.is-suspense .fukanji-shark {
+  filter: brightness(1);
+}
+
+.fukanji-fish-member {
+  filter: brightness(var(--fish-brightness));
+  transition: filter 2s ease;
+}
+
+a.fukanji-discovery-word {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms;
+}
+
+a.fukanji-discovery-word:hover {
+  background: #ffffff15;
+  border-color: currentColor;
+}
+
+a.fukanji-discovery-word:hover strong {
+  text-decoration: underline;
+}
+
+a.fukanji-discovery-word:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }

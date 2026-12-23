@@ -277,12 +277,22 @@ def evaluate_guess(
         if jlpt_level:
             rarity, minimum, maximum = JLPT_RARITIES[jlpt_level]
 
-            depth = max(minimum, depth)
+            if jlpt_level == "N1":
+                depth = max(
+                    depth,
+                    minimum + round(depth * 0.5),
+                )
+            else:
+                depth = max(minimum, depth)
 
-            if maximum is not None:
-                depth = min(maximum, depth)
+                if maximum is not None:
+                    depth = min(maximum, depth)
 
             rarity_source = "jlpt"
+        else:
+            rarity = "fuka"
+            depth = max(1000, depth)
+            rarity_source = "outside_jlpt"
 
     percentile = None
 
@@ -312,3 +322,98 @@ def evaluate_guess(
         "promoted": info["promoted"],
         "fuka": rarity == "fuka",
     }
+
+
+def get_alternative_words(
+    target: str,
+    excluded_word: str = "",
+    mode: str = "original",
+    limit: int = 3,
+) -> dict:
+    pool = get_vocabulary_pool(target)
+    exact_jlpt, _ = get_jlpt_levels()
+
+    excluded_ids = set(
+        pool.get(excluded_word, {}).get("entry_ids", [])
+    )
+
+    groups = {
+        "fuka": {},
+        "fugu": {},
+        "iruka": {},
+        "shake": {},
+        "maguro": {},
+    }
+
+    with closing(connect()) as db:
+        form_frequencies = dict(db.execute("""
+            SELECT word, per_million
+            FROM form_frequency
+            WHERE instr(word, ?) > 0
+        """, (target,)).fetchall())
+
+    def spelling_priority(item):
+        exact = (
+            item["entry_id"],
+            item["word"],
+        ) in exact_jlpt
+
+        frequency = form_frequencies.get(item["word"])
+
+        return (
+            mode == "jlpt" and not exact,
+            frequency is None,
+            -(frequency or 0),
+            item["word"],
+        )
+
+    for word in pool:
+        if word == excluded_word:
+            continue
+
+        result = evaluate_guess(target, word, mode)
+
+        if not result["valid"]:
+            continue
+
+        if mode == "jlpt" and not result["jlpt_level"]:
+            continue
+
+        entry_id = result["scoring_entry_id"]
+
+        if entry_id in excluded_ids:
+            continue
+
+        item = {
+            "word": word,
+            "depth": result["depth"],
+            "frequency": result["frequency"],
+            "jlpt_level": result["jlpt_level"],
+            "entry_id": entry_id,
+        }
+
+        group = groups[result["rarity"]]
+        existing = group.get(entry_id)
+
+        if existing is None or (
+            spelling_priority(item) < spelling_priority(existing)
+        ):
+            group[entry_id] = item
+
+    response = {}
+
+    for rarity, entries in groups.items():
+        words = list(entries.values())
+
+        words.sort(key=lambda item: (
+            item["frequency"] is None,
+            -(item["frequency"] or 0),
+            item["word"],
+        ))
+
+        response[rarity] = {
+            "total": len(words),
+            "words": words[:limit],
+        }
+
+    return response

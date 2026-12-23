@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
+
 .navbar {
   display: flex;
   align-items: center;
@@ -132,4 +134,32 @@
   .dashboard-tasks {
     grid-template-columns: 1fr;
   }
+}
+
+
+
+.navbar.navbar-pixel,
+.navbar.navbar-pixel button {
+  font-family: 'DotGothic16', monospace;
+  font-weight: 700;
+  -webkit-text-stroke: 0.7px currentColor;
+}
+
+.navbar.navbar-pixel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: none;
+}
+
+.navbar.navbar-pixel .navbar-links button {
+  color: #dce8f5;
+}
+
+.navbar.navbar-pixel .navbar-links button:hover,
+.navbar.navbar-pixel .navbar-links button.active {
+  color: #f9a8d4;
 }

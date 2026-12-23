@@ -1,4 +1,6 @@
 import { DEPTH_SCALE } from './depthConfig'
+import { ENVIRONMENTS } from './environment'
+import type { Environment } from './environment'
 
 const DEPTH_COLORS = [
   { depth: 0, color: [80, 185, 235] },
@@ -11,10 +13,18 @@ const DEPTH_COLORS = [
   depth: stop.depth * DEPTH_SCALE,
 }))
 
-export function getOceanColor(depth: number): string {
-  for (let i = 1; i < DEPTH_COLORS.length; i++) {
-    const start = DEPTH_COLORS[i - 1]
-    const end = DEPTH_COLORS[i]
+export function getOceanColor(
+  depth: number,
+  environment: Environment = 'day'
+): string {
+  const colors = DEPTH_COLORS.map((stop, index) =>
+    index === 0
+      ? { ...stop, color: ENVIRONMENTS[environment].ocean }
+      : stop
+  )
+  for (let i = 1; i < colors.length; i++) {
+    const start = colors[i - 1]
+    const end = colors[i]
 
     if (depth <= end.depth) {
       const t = (depth - start.depth) /

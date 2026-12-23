@@ -1,39 +1,29 @@
+import { spawnButtonBubbles } from './buttonBubbles'
 import { useState, useEffect, useRef } from 'react'
 import type { FormEvent } from 'react'
 import './FukanjiPage.css'
 import { getNextTarget, getZone } from './targets'
 import { getOceanColor } from './ocean'
+import { useEnvironment } from './environment'
 import SurfaceScene from './SurfaceScene'
 import MarineLife from './MarineLife'
+import FukanjiResults from './FukanjiResults'
 import { DEPTH_SCALE } from './depthConfig'
-import { DIVE_DURATION } from './depthConfig'
+import {
+  DIVE_DURATION,
+  TARGET_TIME_LIMIT
+} from './depthConfig'
 import { getRarity, isRare } from './rarity'
-import type { Rarity } from './rarity'
+import type { GameMode, GuessResult } from './types'
 
-
-type GameMode = 'original' | 'jlpt'
-
-type GuessResult = {
-  mode?: GameMode
-  jlpt_level?: string | null
-  rarity_source?: 'corpus' | 'jlpt'
-  valid: boolean
-  reason?: string
-  word?: string
-  depth?: number
-  frequency?: number | null
-  frequency_source?: string
-  rarity_percentile?: number | null
-  rarity?: Rarity
-  fuka?: boolean
-  target?: string
-}
 
 export default function FukanjiPage() {
+  const environment = useEnvironment()
+  const [finished, setFinished] = useState(false)
+  const [started, setStarted] = useState(false)
+  const [timeLeft, setTimeLeft] = useState(TARGET_TIME_LIMIT)
   const [mode, setMode] = useState<GameMode>('original')
-  const [target, setTarget] = useState(
-    () => getNextTarget(0)
-  )
+  const [target, setTarget] = useState('')
   const [word, setWord] = useState('')
   const [result, setResult] = useState<GuessResult | null>(null)
   const [history, setHistory] = useState<GuessResult[]>([])
@@ -59,8 +49,16 @@ export default function FukanjiPage() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    inputRef.current?.focus({ preventScroll: true })
-  }, [])
+    if (started && !finished && !loading && !diving) {
+      inputRef.current?.focus({ preventScroll: true })
+    }
+  }, [started, finished, loading, diving, target])
+
+  const fukaCount = history.filter(
+    guess => guess.rarity === 'fuka'
+  ).length
+
+  const multiplier = 1 + fukaCount
 
   const totalDepth = history.reduce(
     (total, guess) => total + (guess.depth ?? 0),
@@ -115,11 +113,44 @@ export default function FukanjiPage() {
     return () => cancelAnimationFrame(frameId)
   }, [totalDepth])
   
+  function startDive() {
+    setTarget(getNextTarget(0, '', mode))
+    setTimeLeft(TARGET_TIME_LIMIT)
+    setError('')
+    setStarted(true)
+  }
+
+  useEffect(() => {
+    if (!started || finished || loading || diving) return
+
+    let previousTime = performance.now()
+
+    const interval = window.setInterval(() => {
+      const now = performance.now()
+      const elapsed = now - previousTime
+      previousTime = now
+
+      setTimeLeft(previous =>
+        Math.max(0, previous - elapsed)
+      )
+    }, 50)
+
+    return () => window.clearInterval(interval)
+  }, [started, finished, loading, diving, target])
+
+  useEffect(() => {
+    if (!started || finished || loading || diving) return
+    if (timeLeft > 0) return
+
+    setFinished(true)
+  }, [timeLeft, started, finished, loading, diving])
+
   async function submitGuess(event: FormEvent) {
     event.preventDefault()
 
     const guess = word.trim()
 
+    if (!started || finished || timeLeft <= 0) return
     if (!guess || loading || diving) return
 
     setLoading(true)
@@ -159,7 +190,18 @@ export default function FukanjiPage() {
             setTimeout(resolve, 400)
           )
         }
-        const nextDepth = totalDepth + (data.depth ?? 0)
+        const baseDepth = data.depth ?? 0
+        const boostedDepth = Math.round(baseDepth * multiplier)
+
+        const scoredGuess: GuessResult = {
+          ...data,
+          target,
+          base_depth: baseDepth,
+          multiplier,
+          depth: boostedDepth
+        }
+
+        const nextDepth = totalDepth + boostedDepth
         const firstDive = atSurface
 
         setDiving(true)
@@ -169,7 +211,7 @@ export default function FukanjiPage() {
         }
 
         setHistory(previous => [
-          { ...data, target },
+          scoredGuess,
           ...previous
         ])
         setWord('')
@@ -184,9 +226,10 @@ export default function FukanjiPage() {
         }
 
         setTarget(getNextTarget(nextDepth, target, mode))
+        setTimeLeft(TARGET_TIME_LIMIT)
         setDiving(false)
         setSuspense(false)
-        setResult(data)
+        setResult(scoredGuess)
       }
       
     } catch {
@@ -196,20 +239,47 @@ export default function FukanjiPage() {
     }
   }
 
+  function restartDive() {
+    setStarted(false)
+    setTimeLeft(TARGET_TIME_LIMIT)
+    setHistory([])
+    setDisplayDepth(0)
+    setTarget('')
+    setWord('')
+    setResult(null)
+    setError('')
+    setDiving(false)
+    setSuspense(false)
+    setAtSurface(true)
+    setLeavingSurface(false)
+    setFinished(false)
+  }
+
+  if (finished) {
+    return (
+      <FukanjiResults
+        history={history}
+        failedTarget={timeLeft <= 0 ? target : undefined}
+        mode={mode}
+        onRestart={restartDive}
+      />
+    )
+  }
+
   return (
     <div
-        className={`fukanji-page ${atSurface ? 'at-surface' : ''} ${leavingSurface ? 'leaving-surface' : ''} ${diving ? 'is-diving' : ''} ${suspense ? 'is-suspense' : ''}`}
+        className={`fukanji-page environment-${environment} ${atSurface ? 'at-surface' : ''} ${leavingSurface ? 'leaving-surface' : ''} ${diving ? 'is-diving' : ''} ${suspense ? 'is-suspense' : ''}`}
         style={{
             background: `linear-gradient(
             180deg,
-            ${getOceanColor(displayDepth)},
-            ${getOceanColor(displayDepth + 350 * DEPTH_SCALE)}
+            ${getOceanColor(displayDepth, environment)},
+            ${getOceanColor(displayDepth + 350 * DEPTH_SCALE, environment)}
             )`,
         }}
     >
       <div className="fukanji-suspense-overlay" />
-      {atSurface && <SurfaceScene />}
-      <MarineLife depth={displayDepth} />
+      {atSurface && <SurfaceScene environment={environment} />}
+      <MarineLife depth={displayDepth} environment={environment} />
 
       <div
         className="fukanji-water-particles"
@@ -235,14 +305,15 @@ export default function FukanjiPage() {
 
       <h1>FUKANJI</h1>
 
+      {!started && (
       <div className="fukanji-mode-selector">
         <button
           type="button"
           className={mode === 'original' ? 'selected' : ''}
-          disabled={loading || diving || history.length > 0}
+          disabled={started || loading || diving}
           onClick={() => {
             setMode('original')
-            setTarget(getNextTarget(0, target, 'original'))
+            setTarget('')
             setResult(null)
             setWord('')
           }}
@@ -253,10 +324,10 @@ export default function FukanjiPage() {
         <button
           type="button"
           className={mode === 'jlpt' ? 'selected' : ''}
-          disabled={loading || diving || history.length > 0}
+          disabled={started || loading || diving}
           onClick={() => {
             setMode('jlpt')
-            setTarget(getNextTarget(0, target, 'jlpt'))
+            setTarget('')
             setResult(null)
             setWord('')
           }}
@@ -265,9 +336,17 @@ export default function FukanjiPage() {
         </button>
       </div>
 
+      )}
+
       <div className="fukanji-depth">
         {displayDepth} m
       </div>
+      {fukaCount > 0 && (
+        <div className="fukanji-depth-multiplier">
+          ×{multiplier.toFixed(1)}
+        </div>
+      )}
+
       <div className="fukanji-zone">
         {getZone(displayDepth).name}
       </div>
@@ -276,8 +355,42 @@ export default function FukanjiPage() {
             <div className="fukanji-shark-sprite" />
         </div>
       </div>
+      {!started ? (
+        <button
+          type="button"
+          className="fukanji-start-dive"
+          onPointerEnter={event => {
+            if (event.pointerType === 'mouse') {
+              spawnButtonBubbles(event.currentTarget, 'hover')
+            }
+          }}
+          onClick={event => {
+            spawnButtonBubbles(event.currentTarget, 'press')
+            startDive()
+          }}
+        >
+          DIVE
+        </button>
+      ) : (
+        <>
       <div className="fukanji-target">
         {target}
+      </div>
+
+      <div
+        className={`fukanji-timer ${timeLeft <= 5000 ? 'urgent' : ''}`}
+      >
+        <div className="fukanji-timer-label">
+          {Math.ceil(timeLeft / 1000)}s
+        </div>
+        <div className="fukanji-timer-track">
+          <div
+            className="fukanji-timer-fill"
+            style={{
+              width: `${timeLeft / TARGET_TIME_LIMIT * 100}%`
+            }}
+          />
+        </div>
       </div>
 
       <form
@@ -311,11 +424,13 @@ export default function FukanjiPage() {
               )}
               <p>{result.depth} m</p>
 
-              {result.fuka && (
-                <h2 className="fukanji-fuka">
-                  鱶！！
-                </h2>
-              )}
+              <h2
+                className={result.fuka ? 'fukanji-fuka' : ''}
+                data-rarity={result.rarity}
+              >
+                {getRarity(result.rarity)}
+                {result.fuka ? '！！' : ''}
+              </h2>
             </>
           ) : (
             <p>
@@ -327,19 +442,10 @@ export default function FukanjiPage() {
         </div>
       )}
 
-      <div className="fukanji-history">
-        {history.slice(diving ? 1 : 0).map((guess, index) => (
-          <div
-            key={index}
-            className="fukanji-history-row"
-          >
-            <span>{guess.target}</span>
-            <span>{guess.word}</span>
-            <span>{getRarity(guess.rarity)}</span>
-            <span>{guess.depth} m</span>
-          </div>
-        ))}
-      </div>
+        </>
+      )}
+
+
     </div>
   )
 }

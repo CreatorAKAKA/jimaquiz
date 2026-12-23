@@ -9,3 +9,5 @@ export const ZONE_DEPTHS = {
   deep: 1500 * DEPTH_SCALE,
   abyss: 3000 * DEPTH_SCALE,
 }
+
+export const TARGET_TIME_LIMIT = 20000

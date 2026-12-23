@@ -115,3 +115,746 @@
     opacity: 0;
   }
 }
+.fukanji-star {
+  position: absolute;
+  background: #e0eaff;
+  pointer-events: none;
+  animation: fukanji-star-twinkle ease-in-out infinite;
+}
+
+@keyframes fukanji-star-twinkle {
+  0%, 100% {
+    filter: brightness(0.5);
+  }
+
+  50% {
+    filter: brightness(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-star {
+    animation: none;
+  }
+}
+
+.fukanji-star {
+  animation-timing-function: steps(4, end);
+}
+
+@keyframes fukanji-star-twinkle {
+  0%, 100% {
+    filter: brightness(0.6);
+  }
+
+  20% {
+    filter: brightness(1.8);
+  }
+
+  35% {
+    filter: brightness(0.8);
+  }
+
+  65% {
+    filter: brightness(1.3);
+  }
+}
+
+.fukanji-surface {
+  height: 240px;
+}
+
+.fukanji-wave-line {
+  top: 200px;
+}
+
+.fukanji-boat-track {
+  top: 136px;
+}
+
+.fukanji-star:nth-of-type(7n) {
+  width: 12px !important;
+  height: 12px !important;
+  background: #dceaff;
+  clip-path: polygon(
+    42% 0%, 58% 0%,
+    58% 33%, 67% 33%,
+    67% 42%, 100% 42%,
+    100% 58%, 67% 58%,
+    67% 67%, 58% 67%,
+    58% 100%, 42% 100%,
+    42% 67%, 33% 67%,
+    33% 58%, 0% 58%,
+    0% 42%, 33% 42%,
+    33% 33%, 42% 33%
+  );
+}
+
+.fukanji-star:nth-of-type(14n) {
+  width: 18px !important;
+  height: 18px !important;
+  background: #fff5dc;
+}
+
+.fukanji-star:nth-of-type(7n) {
+  animation-duration: 5s !important;
+  animation-timing-function: ease-in-out;
+}
+
+.fukanji-star:nth-of-type(14n) {
+  animation-duration: 8s !important;
+}
+
+.fukanji-sky {
+  overflow: hidden;
+}
+
+.fukanji-shooting-star {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #fff8e7;
+  box-shadow: 0 0 8px #dceaff;
+  pointer-events: none;
+  animation: fukanji-meteor 900ms linear forwards;
+}
+
+.fukanji-shooting-star::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  width: 100px;
+  height: 3px;
+  transform-origin: left center;
+  transform: rotate(-20deg);
+  background: linear-gradient(
+    to right,
+    #e0eaff,
+    #b8d4ff80,
+    transparent
+  );
+}
+
+@keyframes fukanji-meteor {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-240px, 87px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-shooting-star {
+    display: none;
+  }
+}
+
+.fukanji-shooting-star::before {
+  transform: rotate(200deg);
+}
+
+@keyframes fukanji-meteor {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(240px, 87px);
+    opacity: 0;
+  }
+}
+
+.fukanji-moon {
+  position: absolute;
+  top: 65px;
+  right: 18%;
+  width: 117px;
+  height: 117px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 12px rgba(244, 229, 184, 0.25));
+  pointer-events: none;
+}
+
+.fukanji-moon {
+  top: 35px;
+  left: 220px;
+  right: auto;
+  width: 78px;
+  height: 78px;
+}
+
+.fukanji-moon {
+  width: 80px;
+  height: 80px;
+}
+
+.fukanji-moon {
+  filter: drop-shadow(0 0 6px rgba(244, 229, 184, 0.15));
+  image-rendering: pixelated;
+}
+
+.fukanji-moon {
+  transform: rotate(10deg);
+}
+
+.fukanji-moon {
+  width: 60px;
+  height: 60px;
+}
+
+.fukanji-moon {
+  width: 40px;
+  height: 40px;
+  z-index: 2;
+}
+
+.fukanji-sky::after {
+  content: '';
+  position: absolute;
+  top: 25px;
+  left: 210px;
+  width: 60px;
+  height: 60px;
+  background: #10182f;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fukanji-moon {
+  left: calc(25% - 20px);
+}
+
+.fukanji-sky::after {
+  left: calc(25% - 30px);
+}
+
+.fukanji-shooting-star {
+  z-index: 2;
+}
+
+.fukanji-moon {
+  z-index: 3;
+}
+
+/* Yakatabune */
+
+.fukanji-boat.yakatabune {
+  position: relative;
+  width: 160px;
+  height: 78px;
+  background-image: url('./assets/yakatabune.png');
+  background-size: 160px 78px;
+}
+
+.fukanji-boat.yakatabune.night {
+  background-image: url('./assets/yakatabune_night.png');
+}
+
+.yakatabune-lights {
+  position: absolute;
+  inset: 0;
+  background-image: url('./assets/yakatabune_lights.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  filter:
+    drop-shadow(0 0 4px rgba(255, 180, 90, 0.8))
+    drop-shadow(0 0 8px rgba(255, 150, 60, 0.4));
+  pointer-events: none;
+}
+
+.fukanji-boat-wobble {
+  width: 160px;
+  height: 78px;
+}
+
+.fukanji-boat-track {
+  top: 126px;
+}
+
+@keyframes boat-travel {
+  from {
+    left: 100%;
+  }
+
+  to {
+    left: -160px;
+  }
+}
+
+.fukanji-boat-wobble.ordinary {
+  width: 144px;
+  height: 72px;
+  margin-top: 10px;
+}
+
+.fukanji-boat.ordinary.night {
+  filter: brightness(0.55);
+}
+
+.fukanji-boat-track:has(.fukanji-boat.facing-left) {
+  animation-duration: 65s !important;
+}
+
+/* Yakatabune water reflections */
+
+.yakatabune-reflection {
+  position: absolute;
+  top: 82px;
+  left: 0;
+  width: 160px;
+  height: 64px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.5;
+  transition: opacity 0.8s ease;
+  mask-image: linear-gradient(
+    to bottom,
+    black,
+    #000000aa 40%,
+    transparent
+  );
+}
+
+.yakatabune-reflection-light {
+  position: absolute;
+  top: -65px;
+  left: 0;
+  width: 160px;
+  height: 156px;
+  background-size: 160px 156px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  scale: 1 -1;
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    black 0px,
+    black 3px,
+    transparent 3px,
+    transparent 6px
+  );
+  animation: yakatabune-water-ripple 2.4s steps(6, end) infinite;
+}
+
+.yakatabune-reflection-light.facing-left {
+  scale: -1 -1;
+}
+
+@keyframes yakatabune-water-ripple {
+  0%, 100% {
+    transform: translateX(-3px) skewX(-5deg);
+  }
+
+  50% {
+    transform: translateX(3px) skewX(5deg);
+  }
+}
+
+.fukanji-boat-track:has(.is-sinking) .yakatabune-reflection {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yakatabune-reflection-light {
+    animation: none;
+  }
+}
+
+/* Extended Yakatabune reflections */
+
+.yakatabune-reflection {
+  height: 76px;
+  opacity: 0.65;
+}
+
+.yakatabune-reflection-light {
+  top: -40px;
+  height: 234px;
+  background-size: 160px 234px;
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    black 0px,
+    black 4px,
+    transparent 4px,
+    transparent 7px
+  );
+}
+
+.yakatabune-reflection {
+  top: 78px;
+  height: 48px;
+  opacity: 0.75;
+}
+
+.yakatabune-reflection-light {
+  top: -94px;
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    black 0px,
+    black 5px,
+    transparent 5px,
+    transparent 7px
+  );
+}
+
+.yakatabune-reflection-light {
+  transform-origin: 50% 40%;
+  animation: yakatabune-reflection-bob 2s ease-in-out infinite;
+  mask-image: none;
+}
+
+@keyframes yakatabune-reflection-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yakatabune-reflection-light {
+    animation: none;
+  }
+}
+
+.yakatabune-reflection-light {
+  transform-origin: 50% 50%;
+}
+
+@keyframes yakatabune-reflection-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(2deg);
+  }
+
+  50% {
+    transform: translateY(5px) rotate(-2deg);
+  }
+}
+
+/* Reflections for taller cabin windows */
+
+.yakatabune-reflection {
+  top: 78px;
+  height: 32px;
+  opacity: 0.65;
+}
+
+.yakatabune-reflection-light {
+  top: -43px;
+  height: 117px;
+  background-size: 160px 117px;
+}
+
+/* Moonlight on the ocean */
+
+.fukanji-moon-reflection {
+  position: absolute;
+  top: 210px;
+  left: 25%;
+  width: 0;
+  height: 70px;
+  pointer-events: none;
+}
+
+.fukanji-moon-reflection span {
+  position: absolute;
+  left: 0;
+  height: 2px;
+  background: #f4e5b8;
+  transform: translateX(-50%);
+  animation: moon-water-shimmer 3.2s steps(6, end) infinite;
+}
+
+@keyframes moon-water-shimmer {
+  0%, 100% {
+    transform: translateX(-50%) scaleX(0.8);
+  }
+
+  33% {
+    transform: translateX(calc(-50% + 4px)) scaleX(1.1);
+  }
+
+  66% {
+    transform: translateX(calc(-50% - 4px)) scaleX(0.65);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-moon-reflection span {
+    animation: none;
+  }
+}
+
+.fukanji-moon-reflection {
+  top: 210px;
+  left: calc(25% - 20px);
+  width: 40px;
+  height: 28px;
+  opacity: 0.35;
+}
+
+.fukanji-moon-reflection img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  transform: scaleY(-1) rotate(10deg);
+  animation: moon-reflection-ripple 4s ease-in-out infinite;
+}
+
+@keyframes moon-reflection-ripple {
+  0%, 100% {
+    transform: scaleY(-1) skewX(-5deg) rotate(10deg);
+  }
+
+  50% {
+    transform: scaleY(-0.85) skewX(5deg) rotate(10deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-moon-reflection img {
+    animation: none;
+  }
+}
+
+.fukanji-moon-reflection {
+  top: 240px;
+}
+
+/* Shooting star reflections */
+
+.fukanji-meteor-reflection {
+  position: absolute;
+  width: 5px;
+  height: 3px;
+  background: #dceaff;
+  pointer-events: none;
+  animation: meteor-water-reflection linear forwards;
+}
+
+.fukanji-meteor-reflection::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  width: 100px;
+  height: 2px;
+  transform-origin: left center;
+  transform: rotate(160deg);
+  background: linear-gradient(
+    to right,
+    #dceaff,
+    #b8d4ff80,
+    transparent
+  );
+}
+
+@keyframes meteor-water-reflection {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+
+  15%, 65% {
+    opacity: 0.25;
+  }
+
+  100% {
+    transform: translate(240px, -87px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-meteor-reflection {
+    display: none;
+  }
+}
+
+/* Variable meteor trajectories */
+
+@keyframes fukanji-meteor {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+
+  15%, 65% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--meteor-x), var(--meteor-y));
+    opacity: 0;
+  }
+}
+
+.fukanji-shooting-star.horizon-bound {
+  animation-name: meteor-horizon;
+}
+
+@keyframes meteor-horizon {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+
+  10%, 100% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--meteor-x), var(--meteor-y));
+  }
+}
+
+.fukanji-meteor-reflection-layer {
+  position: absolute;
+  top: 200px;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@keyframes meteor-water-reflection {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+
+  15%, 65% {
+    opacity: 0.25;
+  }
+
+  100% {
+    transform: translate(var(--meteor-x), var(--meteor-y));
+    opacity: 0;
+  }
+}
+
+.fukanji-meteor-reflection.horizon-bound {
+  animation-name: meteor-horizon-reflection;
+}
+
+@keyframes meteor-horizon-reflection {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+
+  10%, 100% {
+    opacity: 0.25;
+  }
+
+  100% {
+    transform: translate(var(--meteor-x), var(--meteor-y));
+  }
+}
+
+/* Independent moon reflection ripples */
+
+.moon-reflection-band {
+  position: absolute;
+  left: -6px;
+  width: 52px;
+  height: 4px;
+  overflow: hidden;
+  animation: moon-band-ripple 2.4s steps(8, end) infinite;
+}
+
+.fukanji-moon-reflection .moon-reflection-band img {
+  position: absolute;
+  left: 6px;
+  width: 40px;
+  height: 28px;
+  transform: scaleY(-1);
+  animation: none;
+}
+
+@keyframes moon-band-ripple {
+  0%, 100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(3px);
+  }
+
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moon-reflection-band {
+    animation: none;
+  }
+}
+
+.moon-reflection-band {
+  animation: none;
+  transition-property: transform, opacity;
+  transition-timing-function: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moon-reflection-band {
+    transition: none;
+  }
+}
+
+.moon-reflection-band {
+  height: 2px;
+  transition-timing-function: ease-in-out;
+}
+
+.fukanji-moon-reflection {
+  transition: transform 2.5s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-moon-reflection {
+    transition: none;
+  }
+}
+
+.moon-reflection-band {
+  height: 3px;
+}
+
+.fukanji-moon-reflection {
+  overflow: hidden;
+}
+
+.fukanji-moon-reflection,
+.moon-reflection-band {
+  transition: none;
+  animation: none;
+}

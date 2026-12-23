@@ -1009,3 +1009,35 @@ def fukanji_pool(target: str):
             for info in pool.values()
         ),
     }
+
+@app.get("/api/fukanji/alternatives/{target}")
+def fukanji_alternatives(
+    target: str,
+    exclude: str = "",
+    mode: str = "original",
+    limit: int = 5,
+):
+    from fukanji import get_alternative_words
+
+    if len(target) != 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Target must be one character",
+        )
+
+    if mode not in ("original", "jlpt"):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid game mode",
+        )
+
+    return {
+        "target": target,
+        "mode": mode,
+        "alternatives": get_alternative_words(
+            target,
+            excluded_word=exclude,
+            mode=mode,
+            limit=None if limit == 0 else max(1, min(limit, 50)),
+        ),
+    }

@@ -1,7 +1,7 @@
-export function getMovement(type: 'boat' | 'fish') {
+export function getMovement(type: 'boat' | 'fish' | 'yakatabune') {
   const roll = Math.random()
 
-  const overtakenChance = type === 'boat' ? 0.7 : 0.4
+  const overtakenChance = type === 'yakatabune' ? 0.5 : type === 'boat' ? 0.7 : 0.4
   const overtakingChance = type === 'boat' ? 0.2 : 0.3
 
   // We overtake them

@@ -374,3 +374,9 @@
     animation: none;
   }
 }
+.navbar-pixel + .app-content {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  width: 100%;
+}
