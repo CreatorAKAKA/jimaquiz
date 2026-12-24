@@ -34,9 +34,9 @@ export function getZone(depth: number) {
 
 export function getNextTarget(
   depth: number,
-  currentTarget = '',
+  encountered: ReadonlySet<string> = new Set<string>(),
   mode: 'original' | 'jlpt' = 'original'
-): string {
+): string | null {
   const zone = getZone(depth)
 
   const pool = mode === 'jlpt'
@@ -44,7 +44,9 @@ export function getNextTarget(
     : zone.kanji
 
   const candidates = [...pool]
-    .filter(kanji => kanji !== currentTarget)
+    .filter(kanji => !encountered.has(kanji))
+
+  if (candidates.length === 0) return null
 
   return candidates[
     Math.floor(Math.random() * candidates.length)

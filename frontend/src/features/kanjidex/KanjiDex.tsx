@@ -224,14 +224,14 @@ export default function KanjiDex({
 
         {progress?.state === 'discovered' && (
           <span className="kanjidex-xp">
-            {progress.xp} XP
+            {Math.floor(progress.xp).toLocaleString()} XP
           </span>
         )}
         {progress && (
           <div className="kanjidex-tooltip">
             <div className="kanjidex-tooltip-header">
               <strong>{kanji}</strong>
-              <span>{progress.xp} XP</span>
+              <span>{Math.floor(progress.xp).toLocaleString()} XP</span>
             </div>
             <div className="kanjidex-tier-progress">
               <div className="kanjidex-tier-label">
@@ -250,7 +250,7 @@ export default function KanjiDex({
 
               <div className="kanjidex-tier-remaining">
                 {nextTier
-                  ? `${Number((nextTier.minXP - xp).toFixed(1))} XP remaining`
+                  ? `${Math.ceil(nextTier.minXP - xp).toLocaleString()} XP remaining`
                   : 'Maximum tier reached'}
               </div>
             </div>

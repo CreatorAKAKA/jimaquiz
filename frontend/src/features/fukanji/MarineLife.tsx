@@ -69,9 +69,11 @@ function createFish(
 
 export default function MarineLife({
   depth,
+  cameraY,
   environment,
 }: {
   depth: number
+  cameraY: number
   environment: Environment
 }) {
   const groupCount = environment === 'night'
@@ -86,7 +88,7 @@ export default function MarineLife({
   const fleeingFish = useRef(new Set<number>())
   const [viewportHeight, setViewportHeight] = useState(800)
 
-  const cameraY = depth * PIXELS_PER_METER
+
 
   const [fish, setFish] = useState(() =>
     Array.from({ length: groupCount }, (_, index) =>
@@ -159,20 +161,69 @@ export default function MarineLife({
     })
   }, [groupCount, depth, cameraY, viewportHeight])
 
-  const [bubbles] = useState(() =>
-    Array.from({ length: 18 }, (_, index) => {
-      const duration = 12 + Math.random() * 24
+  const nextBubbleId = useRef(18)
 
-      return {
-        id: index,
-        left: Math.random() * 100,
-        duration,
-        delay: -Math.random() * duration,
-        scale: 0.25 + Math.random() * 0.85,
-        opacity: 0.15 + Math.random() * 0.35,
-      }
-    })
+  function createBubble(id: number, worldY: number) {
+    return {
+      id,
+      worldY,
+      left: Math.random() * 100,
+      speed: 20 + Math.random() * 35,
+      scale: 0.25 + Math.random() * 0.85,
+      opacity: 0.15 + Math.random() * 0.35,
+    }
+  }
+
+  const [bubbles, setBubbles] = useState(() =>
+    Array.from({ length: 18 }, (_, index) =>
+      createBubble(
+        index,
+        cameraY + Math.random() * 800
+      )
+    )
   )
+
+  const bubbleCamera = useRef(cameraY)
+  bubbleCamera.current = cameraY
+
+  useEffect(() => {
+    let previousTime = performance.now()
+    let previousCamera = bubbleCamera.current
+
+    const interval = window.setInterval(() => {
+      const now = performance.now()
+      const dt = Math.min((now - previousTime) / 1000, 0.1)
+      const camera = bubbleCamera.current
+      const reset = camera < previousCamera
+
+      previousTime = now
+      previousCamera = camera
+
+      setBubbles(previous =>
+        previous.map(bubble => {
+          const worldY = bubble.worldY - bubble.speed * dt
+
+          if (reset) {
+            return createBubble(
+              nextBubbleId.current++,
+              camera + Math.random() * viewportHeight
+            )
+          }
+
+          if (worldY < camera - 40) {
+            return createBubble(
+              nextBubbleId.current++,
+              camera + viewportHeight + Math.random() * 160
+            )
+          }
+
+          return { ...bubble, worldY }
+        })
+      )
+    }, 32)
+
+    return () => window.clearInterval(interval)
+  }, [viewportHeight])
 
   return (
     <div
@@ -185,8 +236,7 @@ export default function MarineLife({
           className="fukanji-bubble-track"
           style={{
             left: `${bubble.left}%`,
-            animationDuration: `${bubble.duration}s`,
-            animationDelay: `${bubble.delay}s`,
+            top: `${bubble.worldY - cameraY}px`,
             opacity: bubble.opacity,
           }}
         >

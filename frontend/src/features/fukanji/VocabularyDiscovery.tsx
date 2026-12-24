@@ -1,3 +1,4 @@
+import { spawnButtonBubbles } from './buttonBubbles'
 import { useState } from 'react'
 import { getRarity } from './rarity'
 import type { Rarity } from './rarity'
@@ -19,8 +20,7 @@ const RARITIES: Rarity[] = [
   'fuka', 'fugu', 'iruka', 'shake', 'maguro'
 ]
 
-const DEFAULT_LIMIT = 5
-const PAGE_SIZE = 50
+const DEFAULT_LIMIT = 10
 
 function dictionaryUrl(word: string, entryId?: number) {
   const params = new URLSearchParams({ q: word })
@@ -41,14 +41,9 @@ export default function VocabularyDiscovery({
 }) {
   const [open, setOpen] = useState(false)
   const [groups, setGroups] = useState<Groups | null>(null)
-  const [allGroups, setAllGroups] = useState<Groups | null>(null)
-  const [expanded, setExpanded] = useState<Rarity[]>([])
-  const [pages, setPages] = useState<Partial<Record<Rarity, number>>>({})
 
   const [loading, setLoading] = useState(false)
-  const [loadingAll, setLoadingAll] = useState(false)
   const [error, setError] = useState(false)
-  const [expandError, setExpandError] = useState(false)
 
   async function fetchGroups(limit: number): Promise<Groups> {
     const params = new URLSearchParams({
@@ -84,37 +79,42 @@ export default function VocabularyDiscovery({
     }
   }
 
-  async function toggleRarity(rarity: Rarity) {
-    if (expanded.includes(rarity)) {
-      setExpanded(previous =>
-        previous.filter(item => item !== rarity)
-      )
-      return
-    }
-
-    if (loadingAll) return
-
-    setExpandError(false)
-
-    if (!allGroups) {
-      setLoadingAll(true)
-
-      try {
-        setAllGroups(await fetchGroups(0))
-      } catch {
-        setExpandError(true)
-        return
-      } finally {
-        setLoadingAll(false)
-      }
-    }
-
-    setPages(previous => ({ ...previous, [rarity]: 0 }))
-    setExpanded(previous => [...previous, rarity])
-  }
 
   return (
-    <div className="fukanji-discovery">
+    <div
+      className="fukanji-discovery"
+      onPointerOver={event => {
+        if (event.pointerType !== 'mouse') return
+        if (!(event.target instanceof Element)) return
+
+        const element = event.target.closest<HTMLElement>(
+          'a, button'
+        )
+
+        if (!element || element.matches(':disabled')) return
+
+        const previous = event.relatedTarget instanceof Element
+          ? event.relatedTarget.closest(
+              'a, button'
+            )
+          : null
+
+        if (previous === element) return
+
+        spawnButtonBubbles(element, 'hover')
+      }}
+      onClickCapture={event => {
+        if (!(event.target instanceof Element)) return
+
+        const element = event.target.closest<HTMLElement>(
+          'a, button'
+        )
+
+        if (!element || element.matches(':disabled')) return
+
+        spawnButtonBubbles(element, 'press')
+      }}
+    >
       <div
         className="fukanji-results-row"
         data-rarity={guess.valid ? guess.rarity : "failed"}
@@ -162,21 +162,10 @@ export default function VocabularyDiscovery({
         <div className="fukanji-discovery-content">
           {loading && <p>Discovering vocabulary...</p>}
           {error && <p>Unable to load. Close and reopen to retry.</p>}
-          {expandError && <p>Unable to load all answers. Try again.</p>}
 
           {groups && RARITIES.map(rarity => {
             const group = groups[rarity]
-            const isExpanded = expanded.includes(rarity)
-
-            const page = pages[rarity] ?? 0
-            const pageCount = Math.ceil(group.total / PAGE_SIZE)
-
-            const words = isExpanded && allGroups
-              ? allGroups[rarity].words.slice(
-                  page * PAGE_SIZE,
-                  (page + 1) * PAGE_SIZE
-                )
-              : group.words
+            const words = group.words
 
             const label = `${group.total} ${guess.valid ? "other " : ""}possible ${
               group.total === 1 ? 'answer' : 'answers'
@@ -191,19 +180,11 @@ export default function VocabularyDiscovery({
                 <div className="fukanji-discovery-heading">
                   <strong>{getRarity(rarity)}</strong>
 
-                  {group.total > DEFAULT_LIMIT ? (
-                    <button
-                      type="button"
-                      className="fukanji-expand-rarity"
-                      aria-expanded={isExpanded}
-                      disabled={loadingAll}
-                      onClick={() => toggleRarity(rarity)}
-                    >
-                      {label} {isExpanded ? '⌃' : '⌄'}
-                    </button>
-                  ) : (
-                    <small>{label}</small>
-                  )}
+                  <small>
+                    {group.total > words.length
+                      ? `Showing ${words.length} of ${label}`
+                      : label}
+                  </small>
                 </div>
 
                 <div className="fukanji-discovery-words">
@@ -228,48 +209,11 @@ export default function VocabularyDiscovery({
                   )}
                 </div>
 
-                {isExpanded && pageCount > 1 && (
-                  <div className="fukanji-discovery-pagination">
-                    <button
-                      type="button"
-                      disabled={page === 0}
-                      onClick={() => setPages(previous => ({
-                        ...previous,
-                        [rarity]: page - 1,
-                      }))}
-                    >
-                      ‹ Previous
-                    </button>
 
-                    <small>{page + 1} / {pageCount}</small>
-
-                    <button
-                      type="button"
-                      disabled={page >= pageCount - 1}
-                      onClick={() => setPages(previous => ({
-                        ...previous,
-                        [rarity]: page + 1,
-                      }))}
-                    >
-                      Next ›
-                    </button>
-                  </div>
-                )}
-
-                {isExpanded && (
-                  <button
-                    type="button"
-                    className="fukanji-expand-rarity fukanji-show-less"
-                    onClick={() => toggleRarity(rarity)}
-                  >
-                    Show less ⌃
-                  </button>
-                )}
               </div>
             )
           })}
 
-          {loadingAll && <p>Discovering more vocabulary...</p>}
         </div>
       )}
     </div>

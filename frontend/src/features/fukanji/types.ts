@@ -20,3 +20,10 @@ export type GuessResult = {
   fuka?: boolean
   target?: string
 }
+
+
+export type RejectedGuess = {
+  target: string
+  word: string
+  reason: string
+}

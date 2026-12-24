@@ -232,7 +232,9 @@ def get_jlpt_levels(entry_id, db):
             SELECT DISTINCT level
             FROM jlpt_vocab
             WHERE entry_id = ?
+              AND level IN ('N1', 'N2', 'N3', 'N4', 'N5')
             ORDER BY level DESC
+            LIMIT 1
         """, (entry_id,))
     ]
 

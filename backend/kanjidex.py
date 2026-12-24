@@ -81,6 +81,13 @@ def init_kanjidex():
         """)
 
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS account_bonus_xp (
+                profile_id TEXT PRIMARY KEY,
+                xp_units INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS kanji_hotbar (
                 profile_id TEXT NOT NULL,
                 slot INTEGER NOT NULL CHECK (slot BETWEEN 0 AND 4),
@@ -591,6 +598,14 @@ def load_hotbar(profile_id=DEFAULT_PROFILE):
               AND xp_units > 0
         """, (profile_id,)).fetchall()
 
+        bonus_row = conn.execute(
+            "SELECT xp_units FROM account_bonus_xp "
+            "WHERE profile_id = ?",
+            (profile_id,),
+        ).fetchone()
+
+        bonus_units = bonus_row[0] if bonus_row else 0
+
     slots = [None] * HOTBAR_MAX_SLOTS
 
     for slot, kanji in rows:
@@ -601,6 +616,7 @@ def load_hotbar(profile_id=DEFAULT_PROFILE):
         "completed_games": completed_games,
         "unlocked_slots": unlocked_slots,
         "max_slots": HOTBAR_MAX_SLOTS,
+        "account_bonus_xp": bonus_units / XP_SCALE,
         "xp_by_kanji": {
             kanji: xp_units / XP_SCALE
             for kanji, xp_units in progress_rows
@@ -662,3 +678,18 @@ def save_hotbar(slots, profile_id=DEFAULT_PROFILE):
         ])
 
     return load_hotbar(profile_id)
+
+def award_account_bonus_xp(conn, profile_id, xp_units):
+    if xp_units < 0:
+        raise ValueError("Negative XP bonus")
+
+    conn.execute("""
+        INSERT INTO account_bonus_xp (
+            profile_id, xp_units
+        )
+        VALUES (?, ?)
+
+        ON CONFLICT(profile_id)
+        DO UPDATE SET
+            xp_units = xp_units + excluded.xp_units
+    """, (profile_id, xp_units))

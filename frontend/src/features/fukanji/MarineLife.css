@@ -63,8 +63,7 @@
 
 .fukanji-bubble-track {
   position: absolute;
-  bottom: -32px;
-  animation: bubble-rise linear infinite;
+  animation: bubble-drift 8s ease-in-out infinite alternate;
 }
 
 .fukanji-bubble {
@@ -171,4 +170,9 @@
 
 .fukanji-fish-track.is-fleeing .fukanji-fish {
   animation-duration: 0.2s !important;
+}
+
+@keyframes bubble-drift {
+  from { transform: translateX(-12px); }
+  to   { transform: translateX(12px); }
 }

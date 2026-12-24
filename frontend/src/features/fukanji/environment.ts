@@ -37,18 +37,26 @@ export function getEnvironment(
   return 'night'
 }
 
-export function useEnvironment(): Environment {
+export type EnvironmentPreference = 'auto' | 'day' | 'night'
+
+export function useEnvironment(
+  preference: EnvironmentPreference = 'auto'
+): Environment {
   const [environment, setEnvironment] = useState(
     () => getEnvironment()
   )
 
   useEffect(() => {
+    setEnvironment(getEnvironment())
+
+    if (preference !== 'auto') return
+
     const interval = window.setInterval(() => {
       setEnvironment(getEnvironment())
     }, 10000)
 
     return () => window.clearInterval(interval)
-  }, [])
+  }, [preference])
 
-  return environment
+  return preference === 'auto' ? environment : preference
 }

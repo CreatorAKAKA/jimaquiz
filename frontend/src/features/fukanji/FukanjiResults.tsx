@@ -1,3 +1,4 @@
+import { getMultiplierState } from './multiplier'
 import { spawnButtonBubbles } from './buttonBubbles'
 import VocabularyDiscovery from './VocabularyDiscovery'
 import { getRarity } from './rarity'
@@ -10,6 +11,16 @@ type Props = {
   failedTarget?: string
   mode: GameMode
   onRestart: () => void
+  personalBest: number | null
+  newRecord: boolean
+  recordSaving: boolean
+  recordError: boolean
+  xpRewards: {
+    total_xp: number
+    depth_xp: number
+    kanji_xp: Record<string, number>
+    first_use_count: number
+  } | null
 }
 
 const RARITIES: Rarity[] = [
@@ -24,7 +35,12 @@ export default function FukanjiResults({
   history,
   failedTarget,
   mode,
-  onRestart
+  onRestart,
+  personalBest,
+  newRecord,
+  recordSaving,
+  recordError,
+  xpRewards
 }: Props) {
   const totalDepth = history.reduce(
     (sum, guess) => sum + (guess.depth ?? 0),
@@ -39,8 +55,7 @@ export default function FukanjiResults({
 
   const bonusDepth = totalDepth - baseDepth
 
-  const finalMultiplier =
-    1 + history.filter(guess => guess.rarity === 'fuka').length
+  const { multiplier: finalMultiplier } = getMultiplierState(history)
 
   const deepest = history.reduce<GuessResult | null>(
     (best, guess) =>
@@ -59,6 +74,22 @@ export default function FukanjiResults({
           {totalDepth.toLocaleString()} <small>m</small>
         </div>
         <p>Depth reached</p>
+
+        {newRecord && (
+          <div className="fukanji-new-record">
+            ★ NEW RECORD! ★
+          </div>
+        )}
+
+        <div className="fukanji-personal-best">
+          {recordSaving
+            ? 'Saving dive...'
+            : recordError
+              ? 'Unable to save dive record'
+              : `Personal best · ${
+                  personalBest?.toLocaleString() ?? '—'
+                }${personalBest !== null ? ' m' : ''}`}
+        </div>
       </header>
 
       <div className="fukanji-depth-breakdown">
@@ -102,8 +133,11 @@ export default function FukanjiResults({
         ))}
       </div>
 
+
+
       <button
         className="fukanji-restart"
+        disabled={recordSaving}
         onPointerEnter={event => {
             if (event.pointerType === 'mouse') {
               spawnButtonBubbles(event.currentTarget, 'hover')
@@ -117,27 +151,108 @@ export default function FukanjiResults({
         Return to Surface
       </button>
 
-      <h2>Vocabulary discovered</h2>
+      <div className="fukanji-results-columns">
+        <section className="fukanji-vocabulary-panel">
+          <h2>Vocabulary Used</h2>
 
-      <div className="fukanji-results-history">
-        {[...history].reverse().map((guess, index) => (
-          <VocabularyDiscovery
-            key={index}
-            guess={guess}
-            mode={mode}
-          />
-        ))}
+          <div className="fukanji-results-history">
+            {[...history].reverse().map((guess, index) => (
+              <VocabularyDiscovery
+                key={index}
+                guess={guess}
+                mode={mode}
+              />
+            ))}
 
-        {failedTarget && (
-          <VocabularyDiscovery
-            key="failed-target"
-            guess={{
-              valid: false,
-              target: failedTarget,
-              depth: 0,
-            }}
-            mode={mode}
-          />
+            {failedTarget && (
+              <VocabularyDiscovery
+                key="failed-target"
+                guess={{
+                  valid: false,
+                  target: failedTarget,
+                  depth: 0,
+                }}
+                mode={mode}
+              />
+            )}
+          </div>
+        </section>
+
+        {xpRewards && (
+          <section className="fukanji-xp-panel">
+            <h2 className="fukanji-xp-heading">
+              KanjiDex Progression
+              <span
+                className="fukanji-xp-info"
+                tabIndex={0}
+                aria-label="XP calculation information"
+              >
+                ⓘ
+                <span className="fukanji-xp-tooltip" role="tooltip">
+                  XP per kanji per word:
+                  <br />
+                  Base rarity XP + dive length bonus
+                  + first-time word bonus.
+                  <br /><br />
+                  Longer dives award more XP per word.
+                  First-time words add another 1 XP.
+                  <br /><br />
+                  Fractional XP is retained internally
+                  but rounded down for display.
+                </span>
+              </span>
+            </h2>
+
+            <div className="fukanji-xp-total">
+              +{(
+                Object.values(xpRewards.kanji_xp)
+                  .reduce((sum, xp) => sum + Math.floor(xp), 0)
+                + Math.floor(xpRewards.depth_xp ?? 0)
+              ).toLocaleString()} XP
+            </div>
+
+            <div className="fukanji-xp-total-label">
+              Total account XP earned
+            </div>
+
+            <div className="fukanji-account-xp">
+              <div>
+                <span>Kanji XP</span>
+                <strong>
+                  +{Object.values(xpRewards.kanji_xp)
+                    .reduce((sum, xp) => sum + Math.floor(xp), 0)
+                    .toLocaleString()} XP
+                </strong>
+              </div>
+              <div>
+                <span>Depth bonus</span>
+                <strong>
+                  +{Math.floor(xpRewards.depth_xp ?? 0).toLocaleString()} XP
+                </strong>
+              </div>
+            </div>
+
+            <p>
+              {Object.keys(xpRewards.kanji_xp).length} kanji used
+              {' · '}
+              {xpRewards.first_use_count} first-time words
+            </p>
+
+            <div className="fukanji-xp-grid">
+              {Object.entries(xpRewards.kanji_xp)
+                .sort((a, b) => b[1] - a[1])
+                .map(([kanji, xp]) => (
+                  <div
+                    className="fukanji-xp-card"
+                    key={kanji}
+                    title={`${kanji} · +${xp.toFixed(1)} XP earned`}
+                  >
+                    <strong>{kanji}</strong>
+                    <span>+{Math.floor(xp).toLocaleString()} XP</span>
+                  </div>
+                ))}
+            </div>
+          </section>
         )}
       </div>
 

@@ -194,24 +194,11 @@
   }
 }
 
-.fukanji-suspense-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 5, 20, 0.8);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 1;
-  transition: opacity 0.3s ease;
-}
 
-.fukanji-page.is-suspense .fukanji-suspense-overlay {
-  opacity: 1;
-}
 
-.fukanji-page.is-suspense .fukanji-shark-sprite {
-  filter: brightness(1.2)
-          drop-shadow(0 0 18px #a5eaff80);
-}
+.fukanji-page.is-suspense
+
+
 
 .fukanji-page {
   pointer-events: none;
@@ -445,9 +432,7 @@
   transition: filter 2s ease;
 }
 
-.fukanji-page.is-suspense .fukanji-shark {
-  filter: brightness(1);
-}
+
 
 .fukanji-fish-member {
   filter: brightness(var(--fish-brightness));
@@ -473,4 +458,524 @@ a.fukanji-discovery-word:hover strong {
 a.fukanji-discovery-word:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+.fukanji-personal-best {
+  color: #ffd477;
+  font-size: 13px;
+  letter-spacing: 1px;
+  margin: 12px 0;
+}
+
+.fukanji-environment-toggle {
+  position: absolute;
+  top: 85px;
+  right: 24px;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 6px;
+  background: #00000015;
+  pointer-events: auto;
+}
+
+.fukanji-environment-toggle button {
+  min-width: 36px;
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #f4e5b8;
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.environment-day .fukanji-environment-toggle button {
+  color: #000000;
+}
+
+.fukanji-environment-toggle button.selected {
+  background: #ffffff30;
+  border-color: currentColor;
+}
+
+.fukanji-environment-toggle button:hover {
+  background: #ffffff20;
+}
+
+.fukanji-environment-toggle {
+  position: fixed;
+  top: auto;
+  bottom: 24px;
+  right: 24px;
+}
+
+.environment-day .fukanji-environment-toggle button {
+  color: #ffffff;
+}
+
+/* Preserve stroke clarity for complex target kanji. */
+.fukanji-target {
+  font-weight: 400;
+  font-synthesis: none;
+  -webkit-text-stroke: 0;
+}
+
+/* フカたん — JLPT mode mascot */
+.fukanji-shark-sprite.fukatan {
+  width: 96px;
+  height: 96px;
+  background-image: url('./assets/fukatan.png');
+  background-size: 768px 192px;
+  animation-name: fukatan-swim;
+}
+
+@keyframes fukatan-swim {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -768px 0;
+  }
+}
+
+.fukanji-shark-sprite.fukatan {
+  animation-duration: 2.545s;
+}
+
+.fukanji-shark.diving .fukanji-shark-sprite.fukatan {
+  animation-duration: 0.727s;
+}
+
+
+/* Coordinated shark movement */
+.fukanji-target {
+  margin-top: -24px;
+}
+
+.fukanji-shark:not(.diving) {
+  animation: shark-idle-drift 4s ease-in-out infinite;
+}
+
+@keyframes shark-idle-drift {
+  0%, 100% {
+    transform: translate(-50%, -50%) translate(-8px, 0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(8px, -7px);
+  }
+}
+
+.fukanji-shark.diving {
+  animation:
+    shark-lunge 950ms linear forwards,
+    shark-descent
+      calc(var(--descent-duration, 2050ms) - 350ms)
+      950ms ease-in-out forwards,
+    shark-recenter 350ms
+      calc(950ms + var(--descent-duration, 2050ms) - 350ms)
+      ease-in-out forwards;
+  transition: none;
+}
+
+@keyframes shark-lunge {
+  0%, 29.47% {
+    transform: translate(-50%, -50%);
+  }
+
+  52.63% {
+    transform: translate(-50%, -50%)
+      translate(-25px, -15px) rotate(-12deg);
+    animation-timing-function: cubic-bezier(.4, 0, .8, .5);
+  }
+
+  100% {
+    transform: translate(-50%, -50%)
+      translate(-15px, 125px) rotate(75deg);
+  }
+}
+
+@keyframes shark-descent {
+  from {
+    transform: translate(-50%, -50%)
+      translate(-15px, 125px) rotate(75deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(85deg);
+  }
+}
+
+@keyframes shark-recenter {
+  from {
+    transform: translate(-50%, -50%) rotate(85deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+.fukanji-shark.diving .fukanji-shark-sprite.eating {
+  animation: shark-eat 600ms steps(8, end) 1;
+}
+
+.fukanji-shark.diving .fukanji-shark-sprite.fukatan.eating {
+  animation: fukatan-eat 600ms steps(8, end) 1;
+}
+
+@keyframes shark-eat {
+  from { background-position: 0 -128px; }
+  to { background-position: -1024px -128px; }
+}
+
+@keyframes fukatan-eat {
+  from { background-position: 0 -96px; }
+  to { background-position: -768px -96px; }
+}
+
+.fukanji-target.being-eaten {
+  animation: target-chomp 950ms linear forwards;
+}
+
+@keyframes target-chomp {
+  0%, 26.32% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  99.9% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-shark:not(.diving),
+  .fukanji-shark.diving {
+    animation: none;
+  }
+}
+
+.fukanji-kanji-fragment {
+  position: fixed;
+  z-index: 9999;
+  background: #e0f7ff;
+  pointer-events: none;
+  animation: kanji-fragment-burst ease-out forwards;
+}
+
+@keyframes kanji-fragment-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--dx), var(--dy))
+      rotate(var(--spin)) scale(0.15);
+    opacity: 0;
+  }
+}
+
+.fukanji-radical-crumb {
+  position: fixed;
+  z-index: 9999;
+  font-family: 'DotGothic16', sans-serif;
+  font-weight: 400;
+  color: #e0f7ff;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 0 6px #80e5f580;
+  animation: radical-crumb-burst ease-out forwards;
+}
+
+@keyframes radical-crumb-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-50%, -50%)
+      translate(var(--dx), var(--dy))
+      rotate(var(--spin)) scale(0.25);
+    opacity: 0;
+  }
+}
+
+.fukanji-radical-crumb {
+  text-shadow: 0 0 8px #80e5f5;
+  -webkit-text-stroke: 0.5px currentColor;
+}
+
+@keyframes radical-crumb-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-50%, -50%)
+      translate(var(--dx), var(--dy))
+      rotate(var(--spin)) scale(0.9);
+    opacity: 1;
+  }
+}
+
+.fukanji-shark:not(.diving) {
+  animation: none;
+  transform: translate(-50%, -50%)
+    translate(var(--swim-x, 0px), var(--swim-y, 0px))
+    rotate(var(--swim-angle, 0deg));
+
+  transition:
+    transform var(--swim-duration, 2500ms) ease-in-out,
+    filter 2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-shark:not(.diving) {
+    transform: translate(-50%, -50%);
+    transition: none;
+  }
+}
+
+.fukanji-page.at-surface .fukanji-shark:not(.diving) {
+  transform: translate(-50%, -50%);
+  transition: none;
+}
+
+.fukanji-target.being-eaten {
+  font-size: clamp(32px, 12vw, 110px);
+  white-space: nowrap;
+  max-width: 90vw;
+}
+
+/* Cinematic vocabulary consumption */
+.fukanji-page > h1,
+.fukanji-page .fukanji-depth,
+.fukanji-page .fukanji-depth-multiplier,
+.fukanji-page .fukanji-zone,
+.fukanji-page .fukanji-timer,
+.fukanji-page .fukanji-input,
+.fukanji-page .fukanji-result,
+.fukanji-page .fukanji-error {
+  transition: opacity 180ms ease;
+}
+
+.fukanji-page.is-diving > h1,
+.fukanji-page.is-diving .fukanji-depth,
+.fukanji-page.is-diving .fukanji-depth-multiplier,
+.fukanji-page.is-diving .fukanji-zone,
+.fukanji-page.is-diving .fukanji-timer,
+.fukanji-page.is-diving .fukanji-input,
+.fukanji-page.is-diving .fukanji-result,
+.fukanji-page.is-diving .fukanji-error {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fukanji-target.being-eaten {
+  font-size: 110px;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 90vw;
+  text-align: center;
+}
+
+
+.fukanji-target.being-eaten {
+  width: 100%;
+  max-width: none;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+  line-height: inherit;
+}
+
+.fukanji-target.being-eaten > span {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* World-space radical debris */
+.fukanji-radical-crumb {
+  translate: 0 var(--camera-offset, 0px);
+  animation-fill-mode: forwards;
+}
+
+
+/* Cinematic rarity suspense */
+
+.fukanji-page.is-diving {
+  translate: var(--shake-x, 0px) var(--shake-y, 0px);
+}
+
+.fukanji-page.is-diving .fukanji-shark-sprite {
+  filter:
+    grayscale(var(--gold-strength, 0))
+    sepia(var(--gold-strength, 0))
+    hue-rotate(calc(var(--gold-strength, 0) * 12deg))
+    brightness(calc(1 + var(--gold-strength, 0) * 0.3))
+    saturate(calc(1 + var(--gold-strength, 0) * 1.5))
+    drop-shadow(
+      0 0 var(--suspense-glow, 0px) #ffffff
+    )
+    drop-shadow(
+      0 0 var(--gold-glow, 0px) #ffffff
+    )
+    drop-shadow(
+      0 0 var(--gold-glow, 0px) #ffffff
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-page.is-diving {
+    translate: none;
+  }
+}
+
+
+/* Persistent FUKA awakening */
+
+.fukanji-page.gold-awakened .fukanji-shark-sprite {
+  filter:
+    grayscale(1)
+    sepia(1)
+    saturate(2.5)
+    hue-rotate(12deg)
+    brightness(1.3)
+    drop-shadow(
+      0 0 calc(3px * var(--momentum-glow, 1))
+      rgba(255, 255, 255, 0.55)
+    )
+    drop-shadow(
+      0 0 calc(7px * var(--momentum-glow, 1))
+      rgba(255, 255, 255, 0.25)
+    )
+    drop-shadow(
+      0 0 var(--suspense-glow, 0px) #ffffff
+    );
+}
+
+
+
+
+/* Self-illuminating golden shark */
+
+.fukanji-page.gold-awakened .fukanji-shark {
+  filter: brightness(1);
+}
+
+.fukanji-page.gold-awakened .fukanji-shark:not(.diving) {
+  transition:
+    transform var(--swim-duration, 2500ms) ease-in-out;
+}
+
+/* Freeze swimming frames without interrupting eating. */
+
+.fukanji-page.is-diving
+.fukanji-shark.diving
+.fukanji-shark-sprite:not(.eating) {
+  animation: none;
+  background-position: 0 0;
+}
+
+/* Celestial awakening particles */
+.fukanji-awakening-spark {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  clip-path: polygon(
+    50% 0%,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0% 50%,
+    38% 38%
+  );
+}
+
+
+/* Ambient bubbles remain independent of camera shake. */
+.fukanji-page.is-diving .fukanji-bubble-track {
+  translate:
+    calc(0px - var(--shake-x, 0px))
+    calc(0px - var(--shake-y, 0px));
+}
+
+
+
+/* FUKA momentum and multiplier decay */
+
+@property --momentum-glow {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.fukanji-page.gold-unstable {
+  animation: fukanji-momentum-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes fukanji-momentum-pulse {
+  0%, 100% {
+    --momentum-glow: 0.25;
+  }
+
+  50% {
+    --momentum-glow: 2;
+  }
+}
+
+.fukanji-page.multiplier-decayed .fukanji-depth-multiplier {
+  animation: fukanji-multiplier-loss 900ms ease-out;
+}
+
+@keyframes fukanji-multiplier-loss {
+  0%, 25% {
+    color: #ff7777;
+    text-shadow: 0 0 16px #ff5555;
+    scale: 1.2;
+  }
+
+  100% {
+    color: #ffd477;
+    scale: 1;
+  }
+}
+
+.fukanji-page:not(.is-diving) .fukanji-shark-sprite {
+  transition: filter 450ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-page.gold-unstable,
+  .fukanji-page.multiplier-decayed .fukanji-depth-multiplier {
+    animation: none;
+  }
+
+  .fukanji-page.gold-unstable {
+    --momentum-glow: 0.35;
+  }
 }

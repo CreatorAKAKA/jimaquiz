@@ -46,6 +46,15 @@ from dictionary import search_kanji, search_partial_words, search_morphological_
 from dictionary import INDEX_PATH, get_jlpt_levels, get_word_usefulness
 
 from fukanji import evaluate_guess, get_vocabulary_pool
+from uuid import UUID
+
+from fukanji_progress import (
+    complete_fukanji_dive,
+    init_fukanji_word_history,
+    init_fukanji_progress,
+    load_fukanji_records,
+    save_fukanji_record,
+)
 
 
 
@@ -64,6 +73,8 @@ app.add_middleware(
 
 init_db()
 init_kanjidex()
+init_fukanji_progress()
+init_fukanji_word_history()
 migrate_strokle_use_xp()
 
 
@@ -1015,7 +1026,7 @@ def fukanji_alternatives(
     target: str,
     exclude: str = "",
     mode: str = "original",
-    limit: int = 5,
+    limit: int = 10,
 ):
     from fukanji import get_alternative_words
 
@@ -1038,7 +1049,7 @@ def fukanji_alternatives(
             target,
             excluded_word=exclude,
             mode=mode,
-            limit=None if limit == 0 else max(1, min(limit, 50)),
+            limit=10 if limit == 0 else max(1, min(limit, 10)),
         ),
     }
 
@@ -1308,3 +1319,110 @@ def majitori_guess(payload: MajitoriGuess):
             "status": "accepted",
             "state": majitori_snapshot(game),
         }
+
+
+class FukanjiCompletedAnswer(BaseModel):
+    target: str
+    word: str
+
+
+class FukanjiRejectedGuess(BaseModel):
+    target: str
+    word: str
+    reason: str
+
+
+class FukanjiCompletedDive(BaseModel):
+    dive_id: UUID
+    mode: Literal["original", "jlpt"]
+    answers: list[FukanjiCompletedAnswer]
+    rejected_guesses: list[FukanjiRejectedGuess] = []
+    failed_target: str | None = None
+
+
+@app.get("/api/fukanji/records")
+def fukanji_records():
+    return load_fukanji_records()
+
+
+@app.post("/api/fukanji/complete")
+def fukanji_complete(payload: FukanjiCompletedDive):
+    from kanjidex import is_kanji
+
+    depth = 0
+    fuka_count = 0
+    multiplier = 1
+    non_fuka_count = 0
+    encountered = set()
+    validated_answers = []
+
+    for answer in payload.answers:
+        if len(answer.target) != 1 or not is_kanji(answer.target):
+            raise HTTPException(400, "Invalid target")
+
+        if answer.target in encountered:
+            raise HTTPException(400, "Repeated target")
+
+        encountered.add(answer.target)
+
+        result = evaluate_guess(
+            answer.target,
+            answer.word,
+            payload.mode,
+        )
+
+        if not result["valid"]:
+            raise HTTPException(400, "Invalid answer")
+
+        validated_answers.append({
+            **result,
+            "target": answer.target,
+            "word": answer.word.strip(),
+        })
+
+        depth += round(result["depth"] * multiplier)
+
+        if result["rarity"] == "fuka":
+            fuka_count += 1
+            multiplier += 1
+            non_fuka_count = 0
+        else:
+            non_fuka_count += 1
+
+            if non_fuka_count >= 2:
+                multiplier = max(1, multiplier - 1)
+                non_fuka_count = 0
+
+    if payload.failed_target is not None:
+        if (
+            len(payload.failed_target) != 1
+            or not is_kanji(payload.failed_target)
+            or payload.failed_target in encountered
+        ):
+            raise HTTPException(400, "Invalid failed target")
+
+    allowed_targets = encountered.copy()
+
+    if payload.failed_target:
+        allowed_targets.add(payload.failed_target)
+
+    rejected_guesses = []
+
+    for guess in payload.rejected_guesses:
+        if guess.target not in allowed_targets:
+            raise HTTPException(400, "Invalid rejected guess target")
+
+        rejected_guesses.append(guess.model_dump())
+
+    try:
+        return complete_fukanji_dive(
+            dive_id=str(payload.dive_id),
+            mode=payload.mode,
+            answers=validated_answers,
+            depth=depth,
+            fuka_count=fuka_count,
+            failed_target=payload.failed_target,
+            rejected_guesses=rejected_guesses,
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc

@@ -95,7 +95,7 @@ export default function AccountPrestige({
             <div
               ref={emblemRef}
               className={`account-prestige-emblem kanji-prestige tier-${tier.name.toLowerCase()}`}
-              title={`Signature Kanji · ${signatureKanji[1]} XP`}
+              title={`Signature Kanji · ${Math.floor(signatureKanji[1]).toLocaleString()} XP`}
               style={{
                 '--signature-color': tier.color
               } as CSSProperties}
@@ -123,7 +123,7 @@ export default function AccountPrestige({
             </strong>
 
             <span className="account-prestige-xp">
-              {xp.toLocaleString()} lifetime XP
+              {Math.floor(xp).toLocaleString()} lifetime XP
             </span>
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function AccountPrestige({
       <div className="account-prestige-footer">
         <span>
           {nextTier
-            ? `${Number((nextTier.minXP - xp).toFixed(1)).toLocaleString()} XP remaining`
+            ? `${Math.ceil(nextTier.minXP - xp).toLocaleString()} XP remaining`
             : 'Maximum tier reached'}
         </span>
 

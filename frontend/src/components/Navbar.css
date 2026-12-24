@@ -163,3 +163,9 @@
 .navbar.navbar-pixel .navbar-links button.active {
   color: #f9a8d4;
 }
+
+/* Fukanji daytime navbar */
+body:has(.fukanji-page.environment-day)
+.navbar.navbar-pixel .navbar-links button {
+  color: #000000;
+}

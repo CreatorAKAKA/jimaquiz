@@ -175,6 +175,7 @@ def get_vocabulary_pool(target: str) -> dict:
         promoted = selected["entry_id"] in overrides
 
         pool[word] = {
+            "candidates": entries,
             "entry_ids": sorted({
                 e["entry_id"] for e in entries
             }),
@@ -218,12 +219,8 @@ def get_jlpt_levels():
 
 
 def get_jlpt_level(word, entry_id):
-    exact, entries = get_jlpt_levels()
-
-    levels = exact.get((entry_id, word))
-
-    if not levels:
-        levels = entries.get(entry_id)
+    _, entries = get_jlpt_levels()
+    levels = entries.get(entry_id)
 
     return max(levels) if levels else None
 
@@ -256,6 +253,47 @@ def evaluate_guess(
         }
 
     info = pool[word]
+
+    if mode == "jlpt":
+        exact_jlpt, entry_jlpt = get_jlpt_levels()
+
+        exact_candidates = [
+            entry for entry in info["candidates"]
+            if (entry["entry_id"], word) in exact_jlpt
+        ]
+
+        if exact_candidates:
+            selected = max(
+                exact_candidates,
+                key=lambda entry: (
+                    max(
+                        int(level[1:])
+                        for level in entry_jlpt[
+                            entry["entry_id"]
+                        ]
+                    ),
+                    entry["per_million"] or 0,
+                    -entry["entry_id"],
+                ),
+            )
+
+            frequency = selected["per_million"]
+            promoted = selected["entry_id"] in get_manual_overrides()
+
+            info = {
+                **info,
+                "scoring_entry_id": selected["entry_id"],
+                "per_million": frequency,
+                "shortest_length": selected["shortest_length"],
+                "source": (
+                    "corpus_lexical"
+                    if frequency is not None
+                    else "unknown"
+                ),
+                "promoted": promoted,
+                "rarity": get_rarity(frequency, promoted),
+            }
+
     frequency = info["per_million"]
     rarity = info["rarity"]
 
@@ -291,7 +329,7 @@ def evaluate_guess(
             rarity_source = "jlpt"
         else:
             rarity = "fuka"
-            depth = max(1000, depth)
+            depth = 1000 + round(depth * 0.5)
             rarity_source = "outside_jlpt"
 
     percentile = None
@@ -328,8 +366,12 @@ def get_alternative_words(
     target: str,
     excluded_word: str = "",
     mode: str = "original",
-    limit: int = 3,
+    limit: int = 10,
 ) -> dict:
+    import hashlib
+
+    limit = 10 if limit is None or limit == 0 else max(1, min(limit, 10))
+
     pool = get_vocabulary_pool(target)
     exact_jlpt, _ = get_jlpt_levels()
 
@@ -410,6 +452,14 @@ def get_alternative_words(
             -(item["frequency"] or 0),
             item["word"],
         ))
+
+        if rarity == "fuka":
+            # Stable randomized ranking, independent of excluded words.
+            seed = f"{target}:{mode}:fuka"
+
+            words.sort(key=lambda item: hashlib.sha256(
+                f'{seed}:{item["entry_id"]}'.encode()
+            ).digest())
 
         response[rarity] = {
             "total": len(words),

@@ -330,7 +330,7 @@
   z-index: 2;
 }
 
-.fukanji-sky::after {
+.environment-night .fukanji-sky::after {
   content: '';
   position: absolute;
   top: 25px;
@@ -347,7 +347,7 @@
   left: calc(25% - 20px);
 }
 
-.fukanji-sky::after {
+.environment-night .fukanji-sky::after {
   left: calc(25% - 30px);
 }
 

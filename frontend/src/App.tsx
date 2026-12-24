@@ -49,9 +49,11 @@ function App() {
 
   const pathname = location.split('?')[0]
 
+  const [accountBonusXP, setAccountBonusXP] = useState(0)
+
   const accountXP = Number(
     Object.values(strokleXP)
-      .reduce((sum, xp) => sum + xp, 0)
+      .reduce((sum, xp) => sum + xp, accountBonusXP)
       .toFixed(1)
   )
 
@@ -107,6 +109,7 @@ function App() {
         )
 
         setStrokleXP(data.xp_by_kanji ?? {})
+        setAccountBonusXP(data.account_bonus_xp ?? 0)
       } catch (error) {
         console.error('KanjiDex synchronization failed', error)
       }
@@ -114,6 +117,11 @@ function App() {
 
     window.addEventListener(
       'strokle:game-completed',
+      synchronize
+    )
+
+    window.addEventListener(
+      'fukanji:dive-completed',
       synchronize
     )
 
@@ -126,6 +134,11 @@ function App() {
 
       window.removeEventListener(
         'strokle:game-completed',
+        synchronize
+      )
+
+      window.removeEventListener(
+        'fukanji:dive-completed',
         synchronize
       )
 

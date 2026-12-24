@@ -327,3 +327,589 @@ button.fukanji-row-chevron:focus-visible {
   background: #ed939330;
   border-color: #ed9393;
 }
+
+.fukanji-discovery-group:first-of-type {
+  padding-top: 0;
+}
+
+.fukanji-discovery-group:last-of-type {
+  padding-bottom: 0;
+}
+
+.fukanji-new-record {
+  color: #ffd477;
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin: 16px 0;
+  text-shadow: 0 0 14px #ffd47760;
+  animation: fukanji-record-reveal 0.6s ease-out;
+}
+
+@keyframes fukanji-record-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fukanji-restart:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+
+.fukanji-xp-panel {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid #ffd47740;
+  border-radius: 12px;
+  background: #ffd47708;
+  text-align: center;
+}
+
+.fukanji-xp-panel h2 {
+  margin: 0 0 12px;
+}
+
+.fukanji-xp-total {
+  font-size: 36px;
+  font-weight: 700;
+  color: #ffd477;
+  text-shadow: 0 0 16px #ffd47740;
+}
+
+.fukanji-xp-panel p {
+  font-size: 12px;
+  opacity: 0.75;
+  margin: 8px 0 20px;
+}
+
+.fukanji-xp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.fukanji-xp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border: 1px solid #ffd47720;
+  border-radius: 8px;
+  background: #ffffff06;
+}
+
+.fukanji-xp-card strong {
+  font-size: 28px;
+}
+
+.fukanji-xp-card span {
+  color: #ffd477;
+  font-size: 12px;
+}
+
+
+.fukanji-xp-panel {
+  width: 100%;
+  max-width: 720px;
+  box-sizing: border-box;
+  margin: 24px auto;
+}
+
+.fukanji-xp-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.fukanji-xp-card {
+  width: 76px;
+  box-sizing: border-box;
+}
+
+
+.fukanji-account-xp {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #ffd47730;
+}
+
+.fukanji-account-xp > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.fukanji-account-xp strong {
+  color: #ffd477;
+}
+
+.fukanji-account-xp > div:last-child {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+
+.fukanji-results-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 32px auto 0;
+}
+
+.fukanji-vocabulary-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #ffffff18;
+  border-radius: 12px;
+  background: #ffffff04;
+}
+
+.fukanji-vocabulary-panel h2 {
+  margin: 0 0 12px;
+}
+
+.fukanji-results-columns .fukanji-results-history {
+  max-width: none;
+  margin: 0;
+}
+
+.fukanji-results-columns .fukanji-xp-panel {
+  max-width: none;
+  margin: 0;
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
+}
+
+@media (max-width: 1000px) {
+  .fukanji-results-columns {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 720px;
+  }
+
+  .fukanji-results-columns .fukanji-xp-panel {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+
+.fukanji-xp-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fukanji-xp-info {
+  position: relative;
+  font-size: 14px;
+  font-weight: normal;
+  color: #91a8bb;
+  cursor: default;
+}
+
+.fukanji-xp-tooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 20;
+  width: 240px;
+  max-width: 65vw;
+  padding: 14px;
+  border: 1px solid #ffd47740;
+  border-radius: 8px;
+  background: #102438;
+  box-shadow: 0 8px 24px #00000060;
+  color: #dce8f5;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.fukanji-xp-info:hover .fukanji-xp-tooltip,
+.fukanji-xp-info:focus .fukanji-xp-tooltip {
+  display: block;
+}
+
+.fukanji-xp-card {
+  cursor: default;
+}
+
+.fukanji-xp-card:hover {
+  border-color: #ffd47780;
+  background: #ffd47710;
+}
+
+.fukanji-xp-total-label {
+  font-size: 13px;
+  opacity: 0.75;
+  margin-top: 4px;
+}
+
+.fukanji-account-xp {
+  margin-top: 12px;
+  padding-top: 8px;
+}
+
+.fukanji-account-xp > div:last-child {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+
+/* Printable Fukanji dive report */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body:has(.fukanji-results),
+  body:has(.fukanji-results) #root,
+  body:has(.fukanji-results) .app-content {
+    background: white !important;
+    color: #111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  body:has(.fukanji-results) nav,
+  body:has(.fukanji-results) header:not(.fukanji-results-header),
+  body:has(.fukanji-results) .navbar {
+    display: none !important;
+  }
+
+  .fukanji-results,
+  .fukanji-results * {
+    font-family: Arial, "Hiragino Sans", "Noto Sans JP", sans-serif !important;
+    color: #222 !important;
+    background: transparent !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    -webkit-text-stroke: 0 !important;
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .fukanji-results {
+    padding: 0 !important;
+    min-height: 0 !important;
+    font-size: 10pt;
+    overflow: visible !important;
+  }
+
+  .fukanji-results-header::before {
+    content: "FUKANJI · JIMAQUIZ";
+    font-size: 11pt;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+
+  .fukanji-results-header h1 {
+    font-size: 14pt;
+    margin: 6px 0;
+  }
+
+  .fukanji-results-header p {
+    margin: 4px 0;
+  }
+
+  .fukanji-final-depth {
+    font-size: 36pt;
+  }
+
+  .fukanji-new-record {
+    font-size: 12pt;
+    margin: 6px 0;
+  }
+
+  .fukanji-depth-breakdown,
+  .fukanji-results-stats,
+  .fukanji-rarity-summary {
+    margin: 8px auto;
+    gap: 6px;
+    flex-wrap: nowrap;
+    break-inside: avoid;
+  }
+
+  .fukanji-depth-breakdown > div,
+  .fukanji-results-stats > div,
+  .fukanji-rarity-summary > div {
+    padding: 6px;
+    gap: 3px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+
+  .fukanji-depth-breakdown strong,
+  .fukanji-results-stats strong,
+  .fukanji-rarity-summary strong {
+    font-size: 13pt;
+  }
+
+  .fukanji-results button,
+  .fukanji-xp-info,
+  .fukanji-discovery-pagination,
+  .fukanji-row-chevron {
+    display: none !important;
+  }
+
+  .fukanji-results-columns {
+    display: block !important;
+    margin: 16px 0 0;
+    max-width: none;
+  }
+
+  .fukanji-results-columns .fukanji-xp-panel,
+  .fukanji-vocabulary-panel {
+    position: static !important;
+    max-height: none !important;
+    max-width: none !important;
+    overflow: visible !important;
+    border: none;
+    padding: 0;
+    margin: 16px 0;
+  }
+
+  .fukanji-results h2 {
+    font-size: 14pt;
+    margin: 12px 0 8px;
+    break-after: avoid;
+  }
+
+  .fukanji-results-row {
+    grid-template-columns: 0.6fr 2fr 0.6fr 1fr 1fr;
+    padding: 7px 4px;
+    border-bottom: 1px solid #ccc;
+    break-inside: avoid;
+  }
+
+  .fukanji-discovery-content,
+  .fukanji-discovery-word,
+  .fukanji-xp-card {
+    border-color: #ccc;
+    border-radius: 4px;
+  }
+
+  .fukanji-discovery-group,
+  .fukanji-discovery-word,
+  .fukanji-xp-card {
+    break-inside: avoid;
+  }
+
+  .fukanji-results [data-rarity="fuka"] {
+    color: #896000 !important;
+  }
+
+  .fukanji-results [data-rarity="fugu"] {
+    color: #69439c !important;
+  }
+
+  .fukanji-results [data-rarity="iruka"] {
+    color: #17658a !important;
+  }
+
+  .fukanji-results [data-rarity="shake"] {
+    color: #276749 !important;
+  }
+
+  .fukanji-results [data-rarity="failed"] {
+    color: #a02020 !important;
+  }
+
+  .fukanji-xp-total {
+    font-size: 24pt;
+  }
+
+  .fukanji-xp-card {
+    width: 54px;
+    padding: 5px;
+    gap: 3px;
+  }
+
+  .fukanji-xp-card strong {
+    font-size: 16pt;
+  }
+
+  .fukanji-xp-card span {
+    font-size: 8pt;
+  }
+}
+
+@media print {
+  .fukanji-results {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .fukanji-results-header h1 {
+    color: #c45b91 !important;
+  }
+
+  .fukanji-final-depth,
+  .fukanji-final-depth * {
+    color: #1685b5 !important;
+  }
+
+  .fukanji-new-record,
+  .fukanji-bonus-depth strong,
+  .fukanji-xp-total,
+  .fukanji-xp-card span,
+  .fukanji-account-xp strong {
+    color: #b8860b !important;
+  }
+
+  .fukanji-results [data-rarity="fuka"],
+  .fukanji-results [data-rarity="fuka"] * {
+    color: #b8860b !important;
+  }
+
+  .fukanji-results [data-rarity="fugu"],
+  .fukanji-results [data-rarity="fugu"] * {
+    color: #9260cf !important;
+  }
+
+  .fukanji-results [data-rarity="iruka"],
+  .fukanji-results [data-rarity="iruka"] * {
+    color: #1685b5 !important;
+  }
+
+  .fukanji-results [data-rarity="shake"],
+  .fukanji-results [data-rarity="shake"] * {
+    color: #32966b !important;
+  }
+
+  .fukanji-results [data-rarity="failed"],
+  .fukanji-results [data-rarity="failed"] * {
+    color: #c74e58 !important;
+  }
+
+  .fukanji-results-header::before {
+    color: #c45b91 !important;
+  }
+}
+
+/* Digital dive report aesthetic */
+@media print {
+  body:has(.fukanji-results),
+  body:has(.fukanji-results) #root,
+  body:has(.fukanji-results) .app-content {
+    background: #102438 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .fukanji-results {
+    background: linear-gradient(
+      180deg, #102d43, #07121f
+    ) !important;
+  }
+
+  .fukanji-results,
+  .fukanji-results * {
+    font-family: 'DotGothic16', monospace !important;
+    color: #e4efff !important;
+  }
+
+  .fukanji-results-header::before,
+  .fukanji-results-header h1 {
+    color: #efa7ce !important;
+  }
+
+  .fukanji-final-depth,
+  .fukanji-final-depth * {
+    color: #a8eaff !important;
+  }
+
+  .fukanji-new-record,
+  .fukanji-bonus-depth strong,
+  .fukanji-xp-total,
+  .fukanji-xp-card span,
+  .fukanji-account-xp strong {
+    color: #ffd477 !important;
+  }
+
+  .fukanji-results [data-rarity="fuka"],
+  .fukanji-results [data-rarity="fuka"] * {
+    color: #ffd477 !important;
+  }
+
+  .fukanji-results [data-rarity="fugu"],
+  .fukanji-results [data-rarity="fugu"] * {
+    color: #c9a7ff !important;
+  }
+
+  .fukanji-results [data-rarity="iruka"],
+  .fukanji-results [data-rarity="iruka"] * {
+    color: #8edbff !important;
+  }
+
+  .fukanji-results [data-rarity="shake"],
+  .fukanji-results [data-rarity="shake"] * {
+    color: #9ae2b5 !important;
+  }
+
+  .fukanji-results [data-rarity="failed"],
+  .fukanji-results [data-rarity="failed"] * {
+    color: #ed9393 !important;
+  }
+
+  .fukanji-depth-breakdown > div,
+  .fukanji-results-stats > div,
+  .fukanji-rarity-summary > div,
+  .fukanji-discovery-word,
+  .fukanji-xp-card {
+    background: #ffffff08 !important;
+    border-color: #ffffff20 !important;
+  }
+
+  .fukanji-results-row,
+  .fukanji-discovery-content,
+  .fukanji-discovery-group,
+  .fukanji-account-xp {
+    border-color: #ffffff20 !important;
+  }
+
+  .fukanji-results-row[data-rarity="failed"] {
+    background: #ed939310 !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 0;
+    background: #102438;
+  }
+
+  html:has(.fukanji-results) {
+    background: #102438 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .fukanji-results {
+    padding: 14mm !important;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+}
