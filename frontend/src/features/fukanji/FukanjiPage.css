@@ -979,3 +979,66 @@ a.fukanji-discovery-word:focus-visible {
     --momentum-glow: 0.35;
   }
 }
+
+/* Cinematic rarity reveal */
+.fukanji-rarity-pulse {
+  position: fixed;
+  pointer-events: none;
+  z-index: 10000;
+  font-family: 'DotGothic16', sans-serif;
+  font-size: clamp(32px, 7vw, 64px);
+  font-weight: 400;
+  white-space: nowrap;
+  line-height: 1;
+  text-shadow:
+    0 0 8px currentColor,
+    0 0 20px currentColor,
+    2px 2px 0 #081c30;
+  will-change: transform, opacity;
+}
+
+.fukanji-rarity-pulse[data-rarity="fuka"] {
+  text-shadow:
+    0 0 6px #fff3b0,
+    0 0 18px #ffd477,
+    0 0 32px #ffae00,
+    2px 2px 0 #805400;
+}
+
+/* Larger, sharper rarity typography */
+.fukanji-rarity-pulse {
+  font-size: clamp(44px, 9vw, 88px);
+  -webkit-text-stroke: 2px #081c30;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 8px currentColor,
+    2px 3px 0 #081c30;
+}
+
+.fukanji-rarity-pulse[data-rarity="fuka"] {
+  font-size: clamp(64px, 13vw, 128px);
+  -webkit-text-stroke: 2.5px #805400;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 8px #ffd477,
+    0 0 16px #ffae0066,
+    3px 4px 0 #382400;
+}
+
+/* Preliminary rarity impact flash */
+.fukanji-impact-flash {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+  width: 140px;
+  height: 140px;
+  translate: -50% -50%;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #ffffffaa 20%,
+    #ffffff22 50%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+}

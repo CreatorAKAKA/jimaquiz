@@ -1027,6 +1027,7 @@ def fukanji_alternatives(
     exclude: str = "",
     mode: str = "original",
     limit: int = 10,
+    dive_id: str = "",
 ):
     from fukanji import get_alternative_words
 
@@ -1050,6 +1051,7 @@ def fukanji_alternatives(
             excluded_word=exclude,
             mode=mode,
             limit=10 if limit == 0 else max(1, min(limit, 10)),
+            dive_id=dive_id,
         ),
     }
 

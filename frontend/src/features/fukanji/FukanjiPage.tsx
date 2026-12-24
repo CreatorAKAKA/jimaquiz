@@ -1,3 +1,5 @@
+import { spawnRarityImpact } from './rarityImpact'
+import { spawnRarityPulse } from './rarityPulse'
 import { getMultiplierState } from './multiplier'
 import { getDiveSpeed } from './depthConfig'
 import { spawnButtonBubbles } from './buttonBubbles'
@@ -23,7 +25,7 @@ import {
   TARGET_TIME_LIMIT,
   getTargetTimeLimit
 } from './depthConfig'
-import { getRarity, isRare } from './rarity'
+import { isRare } from './rarity'
 import type { GameMode, GuessResult } from './types'
 
 
@@ -231,6 +233,8 @@ export default function FukanjiPage() {
 
     let frameId: number
     let awakeningTriggered = false
+    let impactStage = 0
+    let rarityPulseTriggered = false
     const awakeningLevel = Math.min(5, Math.max(1, fukaCount))
 
 
@@ -293,9 +297,60 @@ export default function FukanjiPage() {
             (1 - Math.max(0, (progress - 0.5) / 0.5))
           : 0
 
-        // Gold is revealed only halfway through a FUKA dive.
-        const gold = rarity === 'fuka' && progress >= 0.62
+        // Gold is revealed during the FUKA descent.
+        const gold = rarity === 'fuka' && progress >= 0.52
           ? 1 : 0
+
+        // Reveal rarity text just before rotating upright.
+        const revealAt =
+          rarity === 'fuka' ? 0.72 :
+          rarity === 'fugu' ? 0.52 :
+          rarity === 'iruka' ? 0.32 : 0.12
+        if (
+          rarity &&
+          progress >= revealAt &&
+          !rarityPulseTriggered
+        ) {
+          rarityPulseTriggered = true
+
+          const shark = scene.querySelector<HTMLElement>(
+            '.fukanji-shark'
+          )
+
+          if (shark) {
+            spawnRarityPulse(shark, rarity, reducedMotion)
+          }
+        }
+
+        // Progressive rarity suspense.
+        const maxImpactStage =
+          rarity === 'fuka' || rarity === 'fugu' ? 2 :
+          rarity === 'iruka' ? 1 : 0
+
+        const reachedStage =
+          progress >= 0.32 ? 2 :
+          progress >= 0.12 ? 1 : 0
+
+        const nextImpactStage = Math.min(
+          maxImpactStage, reachedStage
+        )
+
+        if (nextImpactStage > impactStage) {
+          impactStage = nextImpactStage
+
+          const shark = scene.querySelector<HTMLElement>(
+            '.fukanji-shark'
+          )
+
+          if (shark) {
+            spawnRarityImpact(
+              shark,
+              impactStage,
+              reducedMotion,
+              multiplier
+            )
+          }
+        }
 
         if (gold >= 1 && !awakeningTriggered) {
           awakeningTriggered = true
@@ -322,13 +377,16 @@ export default function FukanjiPage() {
             )
 
             const rect = shark.getBoundingClientRect()
-            const count = 12 + awakeningLevel * 12
+            const count = 48 + awakeningLevel * 12
 
             for (let i = 0; i < count; i++) {
               const spark = document.createElement('span')
               const angle = Math.random() * Math.PI * 2
               const distance = 60 + Math.random() * 130
-              const size = 6 + Math.random() * 10
+              const sizeScale = Math.min(
+                2.5, 1 + Math.max(0, multiplier - 1) * 0.375
+              )
+              const size = (6 + Math.random() * 10) * sizeScale
 
               spark.className = 'fukanji-awakening-spark'
               spark.style.left = `${rect.left + rect.width / 2}px`
@@ -336,8 +394,22 @@ export default function FukanjiPage() {
               spark.style.translate = '-50% -50%'
               spark.style.width = `${size}px`
               spark.style.height = `${size}px`
+              const colors = [
+                '#ff496c',
+                '#ff83da',
+                '#45ffe0',
+                '#b68cff',
+                '#8ebaff',
+                '#ffd477',
+                '#ffffff',
+              ]
+
               spark.style.backgroundColor =
-                Math.random() < 0.5 ? '#ffffff' : '#ffe66d'
+                multiplier >= 5 && Math.random() < 0.65
+                  ? colors[Math.floor(Math.random() * colors.length)]
+                  : Math.random() < 0.5
+                    ? '#ffffff'
+                    : '#ffe66d'
 
               document.body.appendChild(spark)
 
@@ -641,6 +713,7 @@ export default function FukanjiPage() {
   if (finished) {
     return (
       <FukanjiResults
+        diveId={diveId.current}
         history={history}
         failedTarget={timeLeft <= 0 ? target : undefined}
         mode={mode}
@@ -859,34 +932,13 @@ export default function FukanjiPage() {
 
       {error && <p className="fukanji-error">{error}</p>}
 
-      {result && (
+      {result && !result.valid && (
         <div className="fukanji-result">
-          {result.valid ? (
-            <>
-              <h2>{result.word}</h2>
-
-              {mode === 'jlpt' && result.jlpt_level && (
-                <span className="fukanji-jlpt-badge">
-                  {result.jlpt_level}
-                </span>
-              )}
-              <p>{result.depth} m</p>
-
-              <h2
-                className={result.fuka ? 'fukanji-fuka' : ''}
-                data-rarity={result.rarity}
-              >
-                {getRarity(result.rarity)}
-                {result.fuka ? '！！' : ''}
-              </h2>
-            </>
-          ) : (
-            <p>
-              {result.reason === 'missing_target'
-                ? `Your answer must contain ${target}`
-                : 'Word not found'}
-            </p>
-          )}
+          <p>
+            {result.reason === 'missing_target'
+              ? `Your answer must contain ${target}`
+              : 'Word not found'}
+          </p>
         </div>
       )}
 

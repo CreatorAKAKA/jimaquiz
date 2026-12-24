@@ -12,7 +12,7 @@ type Alternative = {
 }
 
 type Groups = Record<Rarity, {
-  total: number
+  total?: number
   words: Alternative[]
 }>
 
@@ -33,9 +33,11 @@ function dictionaryUrl(word: string, entryId?: number) {
 }
 
 export default function VocabularyDiscovery({
+  diveId,
   guess,
   mode,
 }: {
+  diveId: string
   guess: GuessResult
   mode: GameMode
 }) {
@@ -50,6 +52,7 @@ export default function VocabularyDiscovery({
       exclude: guess.word ?? '',
       mode,
       limit: String(limit),
+      dive_id: diveId,
     })
 
     const response = await fetch(
@@ -166,9 +169,14 @@ export default function VocabularyDiscovery({
           {groups && RARITIES.map(rarity => {
             const group = groups[rarity]
             const words = group.words
+            const total = group.total ?? words.length
+            const displayTotal =
+              (rarity === 'fugu' || rarity === 'iruka') && total > 50
+                ? '50+'
+                : String(total)
 
-            const label = `${group.total} ${guess.valid ? "other " : ""}possible ${
-              group.total === 1 ? 'answer' : 'answers'
+            const label = `${displayTotal} ${guess.valid ? "other " : ""}possible ${
+              total === 1 ? 'answer' : 'answers'
             }`
 
             return (
@@ -181,9 +189,11 @@ export default function VocabularyDiscovery({
                   <strong>{getRarity(rarity)}</strong>
 
                   <small>
-                    {group.total > words.length
-                      ? `Showing ${words.length} of ${label}`
-                      : label}
+                    {rarity === 'fuka'
+                      ? guess.valid ? 'Other possible answers' : 'Possible answers'
+                      : total > words.length
+                        ? `Showing ${words.length} of ${label}`
+                        : label}
                   </small>
                 </div>
 
@@ -204,8 +214,12 @@ export default function VocabularyDiscovery({
                     </a>
                   ))}
 
-                  {group.total === 0 && (
-                    <small>No other answers</small>
+                  {words.length === 0 && (
+                    <small>
+                      {rarity === 'fuka'
+                        ? 'No other answers'
+                        : 'No other answers'}
+                    </small>
                   )}
                 </div>
 

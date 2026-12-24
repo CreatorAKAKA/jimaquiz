@@ -118,6 +118,49 @@ def calculate_depth(
     )
 
 
+@lru_cache(maxsize=1)
+def get_preferred_spellings():
+    dictionary_path = ROOT / "data/jmdict/jamdict_unified.db"
+
+    with closing(sqlite3.connect(
+        dictionary_path.resolve().as_uri() + "?mode=ro",
+        uri=True,
+    )) as db:
+        spelling_order = {
+            (entry_id, word): order
+            for entry_id, word, order in db.execute("""
+                SELECT idseq, text, MIN(ID)
+                FROM Kanji
+                GROUP BY idseq, text
+            """)
+        }
+
+    with closing(connect()) as db:
+        rows = db.execute("""
+            SELECT e.entry_id, e.word, f.per_million
+            FROM form_entries e
+            LEFT JOIN form_frequency f
+                ON f.word = e.word
+        """).fetchall()
+
+    preferred = {}
+    priorities = {}
+
+    for entry_id, word, frequency in rows:
+        priority = (
+            frequency is None,
+            -(frequency or 0),
+            spelling_order.get((entry_id, word), float("inf")),
+            word,
+        )
+
+        if entry_id not in priorities or priority < priorities[entry_id]:
+            priorities[entry_id] = priority
+            preferred[entry_id] = word
+
+    return preferred
+
+
 @lru_cache(maxsize=256)
 def get_vocabulary_pool(target: str) -> dict:
     with closing(connect()) as db:
@@ -367,13 +410,14 @@ def get_alternative_words(
     excluded_word: str = "",
     mode: str = "original",
     limit: int = 10,
+    dive_id: str = "",
 ) -> dict:
     import hashlib
 
     limit = 10 if limit is None or limit == 0 else max(1, min(limit, 10))
 
     pool = get_vocabulary_pool(target)
-    exact_jlpt, _ = get_jlpt_levels()
+    preferred = get_preferred_spellings()
 
     excluded_ids = set(
         pool.get(excluded_word, {}).get("entry_ids", [])
@@ -386,28 +430,6 @@ def get_alternative_words(
         "shake": {},
         "maguro": {},
     }
-
-    with closing(connect()) as db:
-        form_frequencies = dict(db.execute("""
-            SELECT word, per_million
-            FROM form_frequency
-            WHERE instr(word, ?) > 0
-        """, (target,)).fetchall())
-
-    def spelling_priority(item):
-        exact = (
-            item["entry_id"],
-            item["word"],
-        ) in exact_jlpt
-
-        frequency = form_frequencies.get(item["word"])
-
-        return (
-            mode == "jlpt" and not exact,
-            frequency is None,
-            -(frequency or 0),
-            item["word"],
-        )
 
     for word in pool:
         if word == excluded_word:
@@ -426,6 +448,9 @@ def get_alternative_words(
         if entry_id in excluded_ids:
             continue
 
+        if preferred.get(entry_id) != word:
+            continue
+
         item = {
             "word": word,
             "depth": result["depth"],
@@ -435,12 +460,7 @@ def get_alternative_words(
         }
 
         group = groups[result["rarity"]]
-        existing = group.get(entry_id)
-
-        if existing is None or (
-            spelling_priority(item) < spelling_priority(existing)
-        ):
-            group[entry_id] = item
+        group[entry_id] = item
 
     response = {}
 
@@ -455,15 +475,17 @@ def get_alternative_words(
 
         if rarity == "fuka":
             # Stable randomized ranking, independent of excluded words.
-            seed = f"{target}:{mode}:fuka"
+            seed = f"{dive_id}:{target}:{mode}:fuka"
 
             words.sort(key=lambda item: hashlib.sha256(
                 f'{seed}:{item["entry_id"]}'.encode()
             ).digest())
 
         response[rarity] = {
-            "total": len(words),
             "words": words[:limit],
         }
+
+        if rarity != "fuka":
+            response[rarity]["total"] = len(words)
 
     return response

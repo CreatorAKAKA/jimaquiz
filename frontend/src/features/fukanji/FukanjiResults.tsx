@@ -7,6 +7,7 @@ import type { GameMode, GuessResult } from './types'
 import './FukanjiResults.css'
 
 type Props = {
+  diveId: string
   history: GuessResult[]
   failedTarget?: string
   mode: GameMode
@@ -32,6 +33,7 @@ const RARITIES: Rarity[] = [
 ]
 
 export default function FukanjiResults({
+  diveId,
   history,
   failedTarget,
   mode,
@@ -158,6 +160,7 @@ export default function FukanjiResults({
           <div className="fukanji-results-history">
             {[...history].reverse().map((guess, index) => (
               <VocabularyDiscovery
+                diveId={diveId}
                 key={index}
                 guess={guess}
                 mode={mode}
@@ -166,6 +169,7 @@ export default function FukanjiResults({
 
             {failedTarget && (
               <VocabularyDiscovery
+                diveId={diveId}
                 key="failed-target"
                 guess={{
                   valid: false,
