@@ -247,3 +247,8 @@ frontend/dist/
 data/nwjc/
 data/fineweb/
 data/wikipedia/
+
+# Local dictionary datasets and server logs
+/data/jmdict/
+/data/wiktionary/
+/.server_logs/

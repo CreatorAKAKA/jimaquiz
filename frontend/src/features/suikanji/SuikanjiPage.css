@@ -1,0 +1,215 @@
+.suikanji-page {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 40px 24px 60px;
+  background: linear-gradient(
+    145deg,
+    #fff7d9,
+    #ffedb6
+  );
+  color: #79501f;
+}
+
+.suikanji-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.suikanji-page h1 {
+  margin: 0;
+  color: #9b6928;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+}
+
+.suikanji-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) 240px;
+  gap: 32px;
+  justify-content: center;
+  align-items: start;
+  max-width: 740px;
+  margin: 0 auto;
+}
+
+.suikanji-playfield {
+  min-width: 0;
+}
+
+.suikanji-page canvas {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 460;
+  background: #fffdf0;
+  border: 4px solid #d6b376;
+  border-radius: 16px 16px 30px 30px;
+  box-shadow: 0 8px 0 #e2c58f;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.suikanji-game-message {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: #a17c46;
+  min-height: 20px;
+}
+
+.suikanji-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.suikanji-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 20px;
+  border: 1px solid #ead4a5;
+  border-radius: 22px;
+  background: #fff9e8;
+  box-shadow: 0 4px 12px #ad834310;
+}
+
+.suikanji-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a17c46;
+}
+
+.suikanji-target strong {
+  font-size: 46px;
+  line-height: 1.25;
+  color: #75471a;
+}
+
+.suikanji-target select {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #dfc493;
+  background: #fffdf5;
+  color: #79501f;
+  font: inherit;
+}
+
+.suikanji-next-piece {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border: 2px solid #d3a968;
+  border-radius: 50%;
+  background: #f8dfa1;
+  color: #79501f;
+  font-size: 34px;
+  font-weight: 700;
+  box-shadow: inset 0 3px 0 #ffffff60;
+}
+
+.suikanji-page button {
+  box-sizing: border-box;
+  padding: 11px 18px;
+  border: 1px solid #dfc493;
+  border-radius: 12px;
+  background: #f9e4b1;
+  color: #79501f;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms, transform 160ms;
+}
+
+.suikanji-page button:hover:not(:disabled) {
+  background: #f6d899;
+  transform: translateY(-2px);
+}
+
+.suikanji-page button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.suikanji-page .suikanji-restart {
+  background: transparent;
+}
+
+@media (max-width: 650px) {
+  .suikanji-page {
+    padding: 24px 16px 40px;
+  }
+
+  .suikanji-header {
+    margin-bottom: 24px;
+  }
+
+  .suikanji-layout {
+    grid-template-columns: minmax(0, 420px);
+    gap: 24px;
+  }
+
+  .suikanji-sidebar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .suikanji-card {
+    padding: 16px 12px;
+  }
+
+  .suikanji-restart {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Open-top transparent honey jar */
+
+.suikanji-jar-stage {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+}
+
+.suikanji-jar-stage::before {
+  content: '';
+  position: absolute;
+
+  top: 14.18%;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+
+  border: 4px solid #d6b376;
+  border-top: none;
+  border-radius: 0 0 30px 30px;
+
+  background: rgba(255, 255, 255, 0.12);
+
+  box-shadow:
+    inset 6px 0 0 #ffffff35,
+    inset -6px 0 0 #d6b37615,
+    0 6px 0 #d6b37635;
+
+  pointer-events: none;
+  z-index: -1;
+}
+
+.suikanji-page canvas {
+  position: relative;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: 360 / 536;
+}
+

@@ -12,6 +12,7 @@ const Dictionary = lazy(() => import('./features/dictionary/Dictionary'))
 const KanjiDex = lazy(() => import('./features/kanjidex/KanjiDex'))
 const FukanjiPage = lazy(() => import('./features/fukanji/FukanjiPage'))
 const MajitoriPage = lazy(() => import('./features/majitori/MajitoriPage'))
+const SuikanjiPage = lazy(() => import('./features/suikanji/SuikanjiPage'))
 
 type Vocabulary = {
   id: number
@@ -322,6 +323,10 @@ function renderPage() {
 
   if (pathname === '/kanjidex') {
     return <KanjiDex accountXP={accountXP} />
+  }
+
+  if (pathname === '/suikanji') {
+    return <SuikanjiPage />
   }
 
   if (pathname === '/majitori') {

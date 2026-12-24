@@ -20,7 +20,8 @@ export default function Navbar({
     { label: 'KanjiDex', path: '/kanjidex' },
     { label: 'Strokle', path: '/strokle' },
     { label: 'Fukanji', path: '/fukanji' },
-    { label: 'Majitori', path: '/majitori' }
+    { label: 'Majitori', path: '/majitori' },
+    { label: 'Suikanji', path: '/suikanji' }
   ]
 
   return (
