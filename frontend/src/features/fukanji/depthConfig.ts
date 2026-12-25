@@ -18,9 +18,32 @@ export function getDiveDuration(rarity?: string | null) {
 
 export const ZONE_DEPTHS = {
   shallow: 0,
-  offshore: 500 * DEPTH_SCALE,
-  deep: 1500 * DEPTH_SCALE,
-  abyss: 3000 * DEPTH_SCALE,
+  offshore: 5000,
+  deep: 10000,
+  abyss: 20000,
+}
+
+export function getGaugeRange(depth: number) {
+  const boundaries = [
+    ZONE_DEPTHS.shallow,
+    ZONE_DEPTHS.offshore,
+    ZONE_DEPTHS.deep,
+    ZONE_DEPTHS.abyss,
+    50000,
+    100000,
+  ]
+
+  for (let i = 1; i < boundaries.length; i++) {
+    if (depth < boundaries[i]) {
+      return {
+        min: boundaries[i - 1],
+        max: boundaries[i],
+      }
+    }
+  }
+
+  const min = Math.floor(depth / 100000) * 100000
+  return { min, max: min + 100000 }
 }
 
 export const TARGET_TIME_LIMIT = 20000

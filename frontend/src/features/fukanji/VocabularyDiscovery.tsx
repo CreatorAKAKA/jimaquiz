@@ -190,7 +190,7 @@ export default function VocabularyDiscovery({
 
                   <small>
                     {rarity === 'fuka'
-                      ? guess.valid ? 'Other possible answers' : 'Possible answers'
+                      ? `Showing ${words.length} out of ${group.total ?? '?'} possible ${(group.total ?? words.length) === 1 ? 'answer' : 'answers'}`
                       : total > words.length
                         ? `Showing ${words.length} of ${label}`
                         : label}

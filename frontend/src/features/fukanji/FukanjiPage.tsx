@@ -1,9 +1,10 @@
+import { getGaugeRange } from './depthConfig'
 import { spawnRarityImpact } from './rarityImpact'
 import { spawnRarityPulse } from './rarityPulse'
 import { getMultiplierState } from './multiplier'
 import { getDiveSpeed } from './depthConfig'
 import { spawnButtonBubbles } from './buttonBubbles'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import type { FormEvent } from 'react'
 import './FukanjiPage.css'
 import { getNextTarget, getZone } from './targets'
@@ -85,6 +86,9 @@ export default function FukanjiPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [displayDepth, setDisplayDepth] = useState(0)
+  const [hudDepth, setHudDepth] = useState(0)
+  const [hudGain, setHudGain] = useState<GuessResult | null>(null)
+  const depthTransfer = useRef<Animation | null>(null)
   const [visualTravel, setVisualTravel] = useState(0)
 
   const [diving, setDiving] = useState(false)
@@ -136,6 +140,54 @@ export default function FukanjiPage() {
     return () => window.clearTimeout(timeout)
   }, [diving, finished, atSurface])
 
+  // Mirror the main shark's rendered appearance on the depth gauge.
+  useEffect(() => {
+    if (!started || finished) return
+
+    let frameId: number
+
+    function syncMascot() {
+      const shark = document.querySelector<HTMLElement>(
+        '.fukanji-shark'
+      )
+      const sprite = shark?.querySelector<HTMLElement>(
+        '.fukanji-shark-sprite'
+      )
+      const mascot = document.querySelector<HTMLElement>(
+        '.descent-mascot'
+      )
+
+      if (shark && sprite && mascot) {
+        const sharkStyle = getComputedStyle(shark)
+        const spriteStyle = getComputedStyle(sprite)
+
+        const matrix = new DOMMatrixReadOnly(
+          sharkStyle.transform === 'none'
+            ? undefined
+            : sharkStyle.transform
+        )
+
+        const angle =
+          Math.atan2(matrix.b, matrix.a) * 180 / Math.PI
+
+        mascot.style.setProperty(
+          '--mascot-angle', `${angle}deg`
+        )
+
+        mascot.style.filter = [
+          spriteStyle.filter,
+          sharkStyle.filter
+        ].filter(value => value !== 'none').join(' ') || 'none'
+      }
+
+      frameId = requestAnimationFrame(syncMascot)
+    }
+
+    frameId = requestAnimationFrame(syncMascot)
+
+    return () => cancelAnimationFrame(frameId)
+  }, [started, finished])
+
   const [eating, setEating] = useState(false)
   const [consumedWord, setConsumedWord] = useState('')
 
@@ -154,12 +206,67 @@ export default function FukanjiPage() {
     })).filter(particle => particle.visible)
   )
   const inputRef = useRef<HTMLInputElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const targetRef = useRef<HTMLDivElement>(null)
+  const surfaceSharkY = useRef<number | null>(null)
+  const surfaceTitleY = useRef<number | null>(null)
+  const [introActive, setIntroActive] = useState(false)
+  const introOceanOffset = useRef(0)
+
+
+  useLayoutEffect(() => {
+    if (!started || finished) return
+
+    const page = pageRef.current
+    const targetElement = targetRef.current
+
+    if (!page || !targetElement) return
+
+    function centerTarget() {
+      if (!page || !targetElement) return
+
+      const rect = targetElement.getBoundingClientRect()
+      const padding = parseFloat(getComputedStyle(page).paddingTop)
+      const center = rect.top + rect.height / 2
+      const nextPadding = Math.max(
+        0,
+        padding + window.innerHeight * 0.45 - center
+      )
+
+      page.style.setProperty(
+        '--gameplay-padding',
+        `${nextPadding}px`
+      )
+    }
+
+    centerTarget()
+
+    if (introActive) {
+      const ocean = page.querySelector<HTMLElement>('.fukanji-ocean')
+      const rect = ocean?.getBoundingClientRect()
+
+      if (ocean && rect && surfaceSharkY.current !== null) {
+        introOceanOffset.current =
+          surfaceSharkY.current - (rect.top + rect.height / 2)
+
+        ocean.style.translate = `0 ${introOceanOffset.current}px`
+      }
+    }
+
+    window.addEventListener('resize', centerTarget)
+
+    return () => {
+      window.removeEventListener('resize', centerTarget)
+
+    }
+  }, [started, finished])
+
 
   useEffect(() => {
-    if (started && !finished && !loading && !diving) {
+    if (started && !finished && !loading && !diving && !introActive) {
       inputRef.current?.focus({ preventScroll: true })
     }
-  }, [started, finished, loading, diving, target])
+  }, [started, finished, loading, diving, target, introActive])
 
   useEffect(() => {
     loadDiveRecords()
@@ -208,10 +315,16 @@ export default function FukanjiPage() {
   const multiplierDecayed = multiplier < previousMultiplier
 
   useEffect(() => {
-    if (multiplier === 1) {
+    if (multiplier === 1 && !diving) {
       setGoldAwakened(false)
     }
-  }, [multiplier])
+  }, [multiplier, diving])
+
+  const { min: gaugeMin, max: gaugeMax } =
+    getGaugeRange(displayDepth)
+
+  const gaugeProgress =
+    (displayDepth - gaugeMin) / (gaugeMax - gaugeMin)
 
   const totalDepth = history.reduce(
     (total, guess) => total + (guess.depth ?? 0),
@@ -220,6 +333,7 @@ export default function FukanjiPage() {
 
   useEffect(() => {
     if (displayDepth === totalDepth) return
+
 
     const startDepth = displayDepth
     const startTravel = visualTravel
@@ -254,6 +368,7 @@ export default function FukanjiPage() {
       setDisplayDepth(
         Math.round(startDepth + earnedDepth * eased)
       )
+
 
       const cameraTravel = travelDistance * eased
 
@@ -305,7 +420,7 @@ export default function FukanjiPage() {
         const revealAt =
           rarity === 'fuka' ? 0.72 :
           rarity === 'fugu' ? 0.52 :
-          rarity === 'iruka' ? 0.32 : 0.12
+          rarity === 'iruka' ? 0.32 : 0.30
         if (
           rarity &&
           progress >= revealAt &&
@@ -484,6 +599,108 @@ export default function FukanjiPage() {
 
       if (progress < 1) {
         frameId = requestAnimationFrame(animate)
+      } else if (earnedDepth > 0) {
+        function mergeDepth() {
+          setHudDepth(totalDepth)
+          setHudGain(history[0] ?? null)
+        }
+
+        const counter = document.querySelector<HTMLElement>(
+          '.fukanji-depth'
+        )
+        const marker = document.querySelector<HTMLElement>(
+          '.descent-marker'
+        )
+
+        if (counter && marker) {
+          const reducedMotion = window.matchMedia(
+            '(prefers-reduced-motion: reduce)'
+          ).matches
+
+          const colors: Record<string, string> = {
+            maguro: '#709bdb',
+            shake: '#ff829e',
+            iruka: '#45ffe0',
+            fugu: '#c9a7ff',
+            fuka: '#ffd477',
+          }
+
+          const color =
+            (history[0]?.multiplier ?? 1) > 1
+              ? '#ffd477'
+              : (colors[diveRarity.current ?? ''] ?? '#7de8ff')
+
+          if (!reducedMotion) {
+            const from = marker.getBoundingClientRect()
+            const to = counter.getBoundingClientRect()
+
+            const bonus = document.createElement('span')
+            bonus.className = 'fukanji-depth-transfer'
+            bonus.textContent = `+${earnedDepth.toLocaleString()} m`
+            bonus.style.color = color
+            bonus.style.left = `${from.left + from.width / 2}px`
+            bonus.style.top = `${from.top + from.height / 2}px`
+
+            document.body.appendChild(bonus)
+
+            const dx =
+              to.left + to.width / 2 - from.left - from.width / 2
+            const dy =
+              to.top + to.height / 2 - from.top - from.height / 2
+
+            const flight = bonus.animate([
+              {
+                transform: 'translate(-50%, -50%) scale(1)',
+                opacity: 1,
+              },
+              {
+                transform: `translate(calc(-50% + ${dx * .7}px), calc(-50% + ${dy * .7 - 30}px)) scale(1.2)`,
+                opacity: 1,
+                offset: .65,
+              },
+              {
+                transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3)`,
+                opacity: 0,
+              },
+            ], {
+              duration: 1200,
+              easing: 'ease-in-out',
+            })
+
+            depthTransfer.current = flight
+
+            flight.onfinish = () => {
+              bonus.remove()
+              depthTransfer.current = null
+
+              if (!counter.isConnected) return
+
+              mergeDepth()
+
+              counter.animate([
+                {
+                  transform: 'scale(1.15)',
+                  color,
+                  textShadow: `0 0 24px ${color}`,
+                },
+                {
+                  transform: 'scale(1)',
+                  color: '#7de8ff',
+                  textShadow: 'none',
+                },
+              ], {
+                duration: 450,
+                easing: 'ease-out',
+              })
+            }
+
+            flight.oncancel = () => bonus.remove()
+          } else {
+            mergeDepth()
+          }
+        } else {
+          mergeDepth()
+        }
       }
     }
 
@@ -492,7 +709,24 @@ export default function FukanjiPage() {
     return () => cancelAnimationFrame(frameId)
   }, [totalDepth])
   
-  function startDive() {
+  async function startDive() {
+    if (leavingSurface || started) return
+    const page = pageRef.current
+    const ocean = page?.querySelector<HTMLElement>('.fukanji-ocean')
+    const title = page?.querySelector<HTMLElement>('h1')
+
+    const oceanRect = ocean?.getBoundingClientRect()
+    const titleRect = title?.getBoundingClientRect()
+    const pageRect = page?.getBoundingClientRect()
+
+    surfaceSharkY.current = oceanRect
+      ? oceanRect.top + oceanRect.height / 2
+      : null
+
+    surfaceTitleY.current = titleRect && pageRect
+      ? titleRect.top - pageRect.top
+      : null
+
     setGoldAwakened(false)
 
     diveId.current = crypto.randomUUID()
@@ -505,6 +739,151 @@ export default function FukanjiPage() {
 
     if (!firstTarget) return
 
+    // Preserve the surface UI visually without affecting layout.
+    if (page && pageRect && !window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches) {
+      const overlay = document.createElement('div')
+      overlay.className = 'fukanji-intro-overlay'
+      overlay.setAttribute('aria-hidden', 'true')
+      overlay.inert = true
+
+      const selectors = [
+        'h1',
+        '.fukanji-mode-selector',
+        '.fukanji-personal-best',
+        '.fukanji-start-dive',
+        '.fukanji-environment-toggle',
+        '.fukanji-depth',
+        '.fukanji-zone',
+      ]
+
+      for (const selector of selectors) {
+        const element = page.querySelector<HTMLElement>(selector)
+        if (!element) continue
+
+        const rect = element.getBoundingClientRect()
+        const clone = element.cloneNode(true) as HTMLElement
+
+        clone.style.position = 'absolute'
+        clone.style.top = `${rect.top - pageRect.top}px`
+        clone.style.left = `${rect.left - pageRect.left}px`
+        clone.style.width = `${rect.width}px`
+        clone.style.height = `${rect.height}px`
+        clone.style.margin = '0'
+        clone.style.boxSizing = 'border-box'
+        clone.style.right = 'auto'
+        clone.style.bottom = 'auto'
+        clone.style.pointerEvents = 'none'
+
+        overlay.appendChild(clone)
+
+        if (
+          selector === 'h1' ||
+          selector === '.fukanji-mode-selector' ||
+          selector === '.fukanji-personal-best'
+        ) continue
+
+        clone.animate(
+          selector === 'h1'
+            ? [
+                { transform: 'translateY(0)' },
+                { transform: 'translateY(-450px)' }
+              ]
+            : [
+                { opacity: 1 },
+                { opacity: 0 }
+              ],
+          {
+            duration: selector === 'h1' ? 1200 : 300,
+            easing: 'ease-in-out',
+            fill: 'forwards',
+          }
+        )
+      }
+
+      page.appendChild(overlay)
+      window.setTimeout(() => overlay.remove(), 1800)
+    }
+
+    setIntroActive(true)
+    setLeavingSurface(true)
+    setTarget(firstTarget)
+    setStarted(true)
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
+
+    if (!reducedMotion) {
+      await new Promise<void>(resolve => {
+        const startTime = performance.now()
+
+        function animateIntro(now: number) {
+          const progress = Math.min(
+            1, (now - startTime) / 1800
+          )
+
+          const travelProgress = Math.max(
+            0, Math.min(1, (progress - 0.2056) / 0.6444)
+          )
+
+          const eased =
+            travelProgress * travelProgress *
+            (3 - 2 * travelProgress)
+
+          setVisualTravel(1100 * eased)
+
+          pageRef.current?.style.setProperty(
+            '--marine-surface-offset',
+            `${150 * (1 - eased)}px`
+          )
+
+          const worldOffset = `translateY(${-1100 * eased}px)`
+
+          const anchoredElements =
+            pageRef.current?.querySelectorAll<HTMLElement>(
+              '.fukanji-intro-overlay :is(h1, .fukanji-mode-selector, .fukanji-personal-best)'
+            )
+
+          const surface = pageRef.current?.querySelector<HTMLElement>(
+            '.fukanji-surface'
+          )
+
+          anchoredElements?.forEach(element => {
+            element.style.transform = worldOffset
+          })
+          if (surface) surface.style.transform = worldOffset
+
+          const ocean = pageRef.current?.querySelector<HTMLElement>(
+            '.fukanji-ocean'
+          )
+
+          if (ocean) {
+            ocean.style.translate =
+              `0 ${introOceanOffset.current * (1 - eased)}px`
+          }
+
+          if (progress < 1) {
+            requestAnimationFrame(animateIntro)
+          } else {
+            resolve()
+          }
+        }
+
+        requestAnimationFrame(animateIntro)
+      })
+    }
+
+    pageRef.current
+      ?.querySelector<HTMLElement>('.fukanji-ocean')
+      ?.style.removeProperty('translate')
+
+    setAtSurface(false)
+    setLeavingSurface(false)
+    setIntroActive(false)
+    setVisualTravel(1100)
+
     encounteredTargets.current.add(firstTarget)
     setTarget(firstTarget)
     setTargetTimeLimit(TARGET_TIME_LIMIT)
@@ -514,7 +893,7 @@ export default function FukanjiPage() {
   }
 
   useEffect(() => {
-    if (!started || finished || loading || diving) return
+    if (!started || finished || loading || diving || introActive) return
 
     let previousTime = performance.now()
 
@@ -529,10 +908,10 @@ export default function FukanjiPage() {
     }, 50)
 
     return () => window.clearInterval(interval)
-  }, [started, finished, loading, diving, target])
+  }, [started, finished, loading, diving, target, introActive])
 
   useEffect(() => {
-    if (!started || finished || loading || diving) return
+    if (!started || finished || loading || diving || introActive) return
     if (timeLeft > 0) return
 
     setFinished(true)
@@ -543,7 +922,7 @@ export default function FukanjiPage() {
 
     const guess = word.trim()
 
-    if (!started || finished || timeLeft <= 0) return
+    if (!started || finished || introActive || timeLeft <= 0) return
     if (!guess || loading || diving) return
 
     setLoading(true)
@@ -697,8 +1076,13 @@ export default function FukanjiPage() {
     setHistory([])
     setEating(false)
     rejectedGuesses.current = []
+    depthTransfer.current?.cancel()
+    depthTransfer.current = null
+    setHudDepth(0)
+    setHudGain(null)
     setDisplayDepth(0)
     setVisualTravel(0)
+    pageRef.current?.style.removeProperty('--marine-surface-offset')
     setTarget('')
     setWord('')
     setResult(null)
@@ -729,7 +1113,8 @@ export default function FukanjiPage() {
 
   return (
     <div
-        className={`fukanji-page environment-${environment} ${atSurface ? 'at-surface' : ''} ${leavingSurface ? 'leaving-surface' : ''} ${diving ? 'is-diving' : ''} ${goldAwakened && multiplier > 1 && (!atSurface || diving) ? 'gold-awakened' : ''} ${multiplier > 1 && nonFukaCount === 1 && !diving ? 'gold-unstable' : ''} ${multiplierDecayed && !diving ? 'multiplier-decayed' : ''} ${suspense ? 'is-suspense' : ''}`}
+        ref={pageRef}
+        className={`fukanji-page ${started ? 'gameplay-active' : ''} ${introActive ? 'intro-active' : ''} environment-${environment} ${atSurface ? 'at-surface' : ''} ${leavingSurface ? 'leaving-surface' : ''} ${diving ? 'is-diving' : ''} ${goldAwakened && (multiplier > 1 || diving) && (!atSurface || diving) ? 'gold-awakened' : ''} ${multiplier > 1 && nonFukaCount === 1 && !diving ? 'gold-unstable' : ''} ${multiplierDecayed && !diving ? 'multiplier-decayed' : ''} ${suspense ? 'is-suspense' : ''}`}
         style={{
             ...{
               '--descent-duration': `${diveDuration - CHOMP_TIME}ms`
@@ -795,7 +1180,13 @@ export default function FukanjiPage() {
         </div>
       )}
 
-      <h1>FUKANJI</h1>
+      {!started ? (
+        <h1 style={leavingSurface ? {
+          transform: `translateY(${-visualTravel}px)`
+        } : undefined}>FUKANJI</h1>
+      ) : (
+        <div className="fukanji-gameplay-header-space" />
+      )}
 
       {!started && (
       <div className="fukanji-mode-selector">
@@ -853,10 +1244,74 @@ export default function FukanjiPage() {
       )}
 
       <div className="fukanji-depth">
-        {displayDepth} m
+        {started && hudGain?.valid && (
+          <span
+            key={hudDepth}
+            className={`fukanji-depth-gain ${
+              (hudGain.multiplier ?? 1) > 1 ? 'boosted' : ''
+            }`}
+          >
+            +{(hudGain.depth ?? 0).toLocaleString()} m
+          </span>
+        )}
+        {hudDepth.toLocaleString()} m
       </div>
-      {fukaCount > 0 && (
-        <div className="fukanji-depth-multiplier">
+
+      {started && (
+        <aside
+          className="fukanji-descent-meter"
+          data-rarity={goldAwakened && multiplier > 1 ? 'fuka' : 'maguro'}
+        >
+          <div className="descent-start">
+            {gaugeMin.toLocaleString()} m
+            <span className="descent-zone-current">
+              {getZone(gaugeMin).name}
+            </span>
+          </div>
+
+          <div className="descent-track">
+            <div
+              className="descent-fill"
+              style={{ height: `${gaugeProgress * 100}%` }}
+            />
+
+            {Array.from({ length: 11 }, (_, i) => (
+              <div
+                key={i}
+                className="descent-tick"
+                style={{ top: `${i * 10}%` }}
+              />
+            ))}
+
+            <div
+              className="descent-marker"
+              style={{ top: `${gaugeProgress * 100}%` }}
+            >
+              <div className={
+                `descent-mascot ${mode === 'jlpt' ? 'fukatan' : ''} ${goldAwakened && multiplier > 1 ? 'golden' : ''}`
+              } />
+
+              <span className="descent-earned">
+                {displayDepth.toLocaleString()} m
+              </span>
+            </div>
+          </div>
+
+          <div className="descent-end">
+            {gaugeMax.toLocaleString()} m
+            <span className="descent-zone-next">
+              {getZone(gaugeMax).name}
+            </span>
+          </div>
+        </aside>
+      )}
+      {started && (
+        <div
+          className="fukanji-depth-multiplier"
+          style={{
+            visibility: fukaCount > 0 ? 'visible' : 'hidden'
+          }}
+        >
           ×{multiplier.toFixed(1)}
         </div>
       )}
@@ -888,7 +1343,7 @@ export default function FukanjiPage() {
         </button>
       ) : (
         <>
-      <div className={`fukanji-target ${diving ? 'being-eaten' : ''} ${mode === 'jlpt' ? 'fukatan-target' : ''}`}>
+      <div ref={targetRef} className={`fukanji-target ${diving ? 'being-eaten' : ''} ${mode === 'jlpt' ? 'fukatan-target' : ''}`}>
         <span
           style={diving ? {
             fontSize: `min(110px, ${85 / Math.max(1, Array.from(consumedWord).length)}vw)`

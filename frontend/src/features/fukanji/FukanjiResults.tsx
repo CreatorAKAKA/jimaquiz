@@ -57,7 +57,7 @@ export default function FukanjiResults({
 
   const bonusDepth = totalDepth - baseDepth
 
-  const { multiplier: finalMultiplier } = getMultiplierState(history)
+  const { peakMultiplier } = getMultiplierState(history)
 
   const deepest = history.reduce<GuessResult | null>(
     (best, guess) =>
@@ -106,8 +106,8 @@ export default function FukanjiResults({
         </div>
 
         <div className="fukanji-bonus-depth">
-          <span>Final multiplier</span>
-          <strong>×{finalMultiplier}</strong>
+          <span>Peak multiplier</span>
+          <strong>×{peakMultiplier}</strong>
         </div>
       </div>
 

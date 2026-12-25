@@ -275,7 +275,8 @@ export default function MarineLife({
               )
             )
           }}
-          onClick={event => {
+          onPointerDown={event => {
+            if (event.button !== 0) return
             if (fleeingFish.current.has(item.id)) return
 
             const element = event.currentTarget

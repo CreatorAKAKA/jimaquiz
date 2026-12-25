@@ -485,7 +485,7 @@ def get_alternative_words(
             "words": words[:limit],
         }
 
-        if rarity != "fuka":
+        if rarity != "fuka" or len(words) <= 10:
             response[rarity]["total"] = len(words)
 
     return response

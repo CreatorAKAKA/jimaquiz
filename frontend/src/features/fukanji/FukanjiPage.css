@@ -1042,3 +1042,484 @@ a.fukanji-discovery-word:focus-visible {
   );
   mix-blend-mode: screen;
 }
+
+/* Individual descent depth meter */
+
+.fukanji-descent-meter {
+  --descent-color: #709bdb;
+  position: fixed;
+  right: clamp(20px, 5vw, 80px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 110px;
+  z-index: 30;
+  pointer-events: none;
+  font-family: 'DotGothic16', monospace;
+  animation: descent-meter-enter 250ms ease both;
+}
+
+.fukanji-descent-meter[data-rarity="shake"] {
+  --descent-color: #ff829e;
+}
+
+.fukanji-descent-meter[data-rarity="iruka"] {
+  --descent-color: #45ffe0;
+}
+
+.fukanji-descent-meter[data-rarity="fugu"] {
+  --descent-color: #c9a7ff;
+}
+
+.fukanji-descent-meter[data-rarity="fuka"] {
+  --descent-color: #ffd477;
+}
+
+.descent-track {
+  position: relative;
+  width: 3px;
+  height: clamp(180px, 40vh, 380px);
+  margin: 16px auto;
+  background: #bceaff33;
+  border-radius: 4px;
+}
+
+.descent-fill {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  background: var(--descent-color);
+  box-shadow: 0 0 12px var(--descent-color);
+}
+
+.descent-tick {
+  position: absolute;
+  left: 0;
+  width: 10px;
+  height: 1px;
+  background: #bceaff66;
+}
+
+.descent-tick:nth-child(5n + 2) {
+  width: 17px;
+}
+
+.descent-marker {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.descent-mascot {
+  width: 40px;
+  height: 40px;
+  background-image: url('./assets/shark.png');
+  background-size: 320px 80px;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform: rotate(var(--mascot-angle, 0deg));
+}
+
+.descent-mascot.fukatan {
+  background-image: url('./assets/fukatan.png');
+}
+
+.descent-earned {
+  position: absolute;
+  right: 44px;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  color: var(--descent-color);
+  font-size: 18px;
+  text-shadow: 0 0 10px var(--descent-color);
+}
+
+.descent-start,
+.descent-end {
+  color: #bceaff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@keyframes descent-meter-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 600px) {
+  .fukanji-descent-meter {
+    right: 4px;
+    width: 75px;
+  }
+
+  .descent-earned {
+    font-size: 12px;
+    right: 32px;
+  }
+
+  .descent-mascot {
+    transform: rotate(var(--mascot-angle, 0deg)) scale(.75);
+  }
+
+  .descent-start,
+  .descent-end {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-descent-meter {
+    animation: none;
+  }
+}
+
+/* Difficulty labels on the depth gauge */
+
+.descent-start,
+.descent-end {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.descent-zone-current {
+  color: #e0f7ff;
+  font-weight: bold;
+}
+
+.descent-zone-next {
+  color: #bceaff;
+  opacity: .55;
+}
+
+@media (max-width: 600px) {
+  .descent-start,
+  .descent-end {
+    gap: 4px;
+  }
+}
+
+/* Prominent ocean zone labels */
+
+.descent-start,
+.descent-end {
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.3;
+}
+
+.descent-start {
+  flex-direction: column-reverse;
+}
+
+.descent-zone-current,
+.descent-zone-next {
+  font-size: 24px;
+  font-weight: normal;
+  letter-spacing: 3px;
+}
+
+.descent-zone-next {
+  opacity: .65;
+}
+
+@media (max-width: 600px) {
+  .descent-zone-current,
+  .descent-zone-next {
+    font-size: 18px;
+    letter-spacing: 2px;
+  }
+}
+
+/* Earned depth transfer */
+
+.fukanji-depth-transfer {
+  position: fixed;
+  z-index: 10001;
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: 'DotGothic16', monospace;
+  font-size: clamp(18px, 3vw, 32px);
+  text-shadow: 0 0 12px currentColor;
+}
+
+/* Enhanced depth reward visibility */
+
+.fukanji-depth-transfer {
+  font-size: clamp(28px, 4vw, 48px);
+  -webkit-text-stroke: 1.5px #10243b;
+  paint-order: stroke fill;
+  text-shadow: 0 0 14px currentColor;
+}
+
+.fukanji-depth {
+  position: relative;
+}
+
+.fukanji-depth-gain {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 24px;
+  white-space: nowrap;
+  color: #bceaff;
+  text-shadow: 0 0 12px currentColor;
+  animation: depth-gain-reveal 450ms ease-out both;
+}
+
+.fukanji-depth-gain.boosted {
+  color: #ffd477;
+}
+
+@keyframes depth-gain-reveal {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-depth-gain {
+    animation: none;
+  }
+}
+
+/* Reserve space for earned depth during gameplay */
+
+.fukanji-gameplay-header-space {
+  height: 64px;
+  pointer-events: none;
+}
+
+.fukanji-depth-gain {
+  bottom: calc(100% + 8px);
+}
+
+/* Anchor the FUKANJI title to the ocean world */
+
+.fukanji-gameplay-header-space {
+  position: relative;
+}
+
+.fukanji-world-title {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Anchor gameplay around the target kanji */
+
+.fukanji-page.gameplay-active {
+  padding-top: var(--gameplay-padding, 100px);
+  transition: none;
+}
+
+/* Keep the world title independent of gameplay padding */
+
+.fukanji-gameplay-header-space {
+  position: static;
+}
+
+.fukanji-world-title {
+  top: 290px;
+}
+
+
+/* Transition into underwater alignment during the first dive. */
+.fukanji-page.gameplay-active.leaving-surface {
+  transition: padding-top 1.2s ease-in-out;
+}
+
+/* Introductory dive — no vocabulary consumption */
+
+.fukanji-page.leaving-surface:not(.gameplay-active) {
+  padding-top: 290px;
+  transition: none;
+}
+
+.fukanji-page.leaving-surface:not(.gameplay-active)
+.fukanji-shark:not(.diving) {
+  animation: shark-intro-dive 1600ms ease-in-out forwards;
+  transition: none;
+}
+
+@keyframes shark-intro-dive {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  45% {
+    transform: translate(-50%, -50%) rotate(70deg);
+  }
+
+  80% {
+    transform: translate(-50%, -50%) rotate(80deg);
+  }
+
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+.fukanji-page.leaving-surface:not(.gameplay-active) > h1 {
+  animation: intro-title-departure 1600ms ease-in-out forwards;
+}
+
+@keyframes intro-title-departure {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(-500px);
+    opacity: 0;
+  }
+}
+
+.fukanji-page.leaving-surface:not(.gameplay-active)
+:is(.fukanji-mode-selector, .fukanji-start-dive,
+    .fukanji-depth, .fukanji-zone) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+/* Coordinated introductory dive */
+
+.fukanji-page.leaving-surface:not(.gameplay-active)
+:is(.fukanji-personal-best, .fukanji-environment-toggle) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.fukanji-page.leaving-surface:not(.gameplay-active) > h1 {
+  animation: none;
+  will-change: transform;
+}
+
+.fukanji-page.leaving-surface:not(.gameplay-active)
+.fukanji-shark:not(.diving) {
+  animation-duration: 1200ms;
+}
+
+.fukanji-page.leaving-surface:not(.gameplay-active)
+.fukanji-surface {
+  animation-duration: 1000ms;
+  animation-delay: 200ms;
+}
+
+
+
+@keyframes gameplay-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fukanji-page.gameplay-active
+  :is(.fukanji-target, .fukanji-timer, .fukanji-input,
+      .fukanji-depth, .fukanji-zone) {
+    animation: none;
+  }
+}
+
+/* Intro uses the final gameplay layout from the beginning. */
+
+.fukanji-page.gameplay-active.intro-active {
+  transition: none;
+}
+
+.fukanji-page.intro-active
+:is(.fukanji-target, .fukanji-timer, .fukanji-input,
+    .fukanji-depth, .fukanji-zone, .fukanji-descent-meter) {
+  opacity: 0;
+  animation: none;
+  pointer-events: none;
+}
+
+.fukanji-page.intro-active .fukanji-shark:not(.diving) {
+  animation: shark-intro-dive 1800ms ease-in-out forwards;
+}
+
+
+
+/* Temporary surface UI during the introductory dive */
+
+.fukanji-intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.fukanji-intro-overlay * {
+  pointer-events: none !important;
+}
+
+
+/* Unified introductory gameplay reveal */
+
+.fukanji-page.gameplay-active.intro-active
+:is(.fukanji-target, .fukanji-timer, .fukanji-input,
+    .fukanji-depth, .fukanji-zone, .fukanji-descent-meter) {
+  visibility: hidden;
+  opacity: 0;
+  animation: none;
+  pointer-events: none;
+}
+
+.fukanji-page.gameplay-active:not(.intro-active):not(.is-diving)
+:is(.fukanji-target, .fukanji-timer, .fukanji-input,
+    .fukanji-depth, .fukanji-zone) {
+  transition: opacity 300ms ease-out;
+}
+
+
+/* Surface scenery follows the same camera as the world title. */
+
+.fukanji-page.intro-active .fukanji-surface {
+  animation: none;
+  transition: none;
+}
+
+/* Allow interaction with marine life behind gameplay containers. */
+.fukanji-page .fukanji-mode-selector,
+.fukanji-page .fukanji-ocean {
+  pointer-events: none;
+}
+
+.fukanji-page .fukanji-mode-selector button {
+  pointer-events: auto;
+}
+
+/* Decorative gameplay elements must not block marine interactions. */
+.fukanji-page :is(
+  h1,
+  .fukanji-depth,
+  .fukanji-depth-gain,
+  .fukanji-depth-multiplier,
+  .fukanji-zone,
+  .fukanji-personal-best,
+  .fukanji-target,
+  .fukanji-timer,
+  .fukanji-input,
+  .fukanji-shark
+) {
+  pointer-events: none;
+}
+
+.fukanji-page :is(button, input, a) {
+  pointer-events: auto;
+}
