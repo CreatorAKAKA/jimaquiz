@@ -21,6 +21,21 @@ var boss_container: VBoxContainer
 var boss_label: Label
 var boss_bar: ProgressBar
 
+const USE_MIRROR_BOSS: bool = true
+const MirrorBoss = preload("res://mirror_boss.gd")
+
+func _enter_tree():
+	if USE_MIRROR_BOSS:
+		var guardian = get_node("Guardian")
+		guardian.set_script(MirrorBoss)
+		guardian.max_hp = 3500.0
+		guardian.speed = 90.0
+		guardian.body_size = 80.0
+		guardian.contact_damage = 25.0
+		guardian.knockback_resistance = 1.0
+		guardian.body_color = Color("#70CFFF")
+		guardian.enemy_type = "boss"
+
 func _ready():
 	dungeon = Dungeon.new()
 	add_child(dungeon)
@@ -49,7 +64,9 @@ func _process(delta):
 	else:
 		update_encounter()
 
-		if get_tree().get_nodes_in_group("enemies").is_empty():
+		var boss = get_node_or_null("Guardian")
+
+		if not is_instance_valid(boss) or boss.hp <= 0:
 			end_battle(true)
 
 func end_battle(victory: bool):
@@ -132,7 +149,7 @@ func show_results(victory: bool):
 	content.add_child(HSeparator.new())
 
 	var review_heading = Label.new()
-	review_heading.text = "Vocabulary Review"
+	review_heading.text = "Combat & Vocabulary Review"
 	review_heading.add_theme_font_size_override("font_size", 22)
 	content.add_child(review_heading)
 
@@ -143,6 +160,8 @@ func show_results(victory: bool):
 	var results = VBoxContainer.new()
 	results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(results)
+
+	add_combat_statistics(results)
 
 	for result in kotodama.recall_results:
 		var entry = Label.new()
@@ -188,6 +207,7 @@ func update_encounter():
 		for bullet in get_tree().get_nodes_in_group("enemy_bullets"):
 			bullet.queue_free()
 
+		player.spells.stop_toggle_spells()
 		kotodama.on_combat_ended()
 		return
 
@@ -343,7 +363,8 @@ func update_boss_hud():
 		20.0
 	)
 
-	boss_label.text = "門番 — PHASE %d | %.0f / %.0f" % [
+	boss_label.text = ("%s — PHASE %d | %.0f / %.0f") % [
+		"鏡魔" if USE_MIRROR_BOSS else "門番",
 		guardian.boss_phase,
 		guardian.hp,
 		guardian.max_hp
@@ -351,3 +372,71 @@ func update_boss_hud():
 
 	boss_bar.max_value = guardian.max_hp
 	boss_bar.value = guardian.hp
+
+
+func add_combat_statistics(container: VBoxContainer):
+	var tracker = player.combat_stats
+
+	var heading = Label.new()
+	heading.text = "COMBAT STATISTICS"
+	heading.add_theme_font_size_override("font_size", 22)
+	heading.modulate = Color.GOLD
+	container.add_child(heading)
+
+	var table = GridContainer.new()
+	table.columns = 5
+	table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	table.add_theme_constant_override("h_separation", 20)
+	table.add_theme_constant_override("v_separation", 6)
+	container.add_child(table)
+
+	for title in ["Weapon", "Uses", "MP", "Damage", "Blocked"]:
+		var label = Label.new()
+		label.text = title
+		label.modulate = Color.LIGHT_SKY_BLUE
+		table.add_child(label)
+
+	for key in tracker.NAMES:
+		var record: Dictionary = tracker.records[key]
+
+		for value in [
+			tracker.NAMES[key],
+			str(record["uses"]),
+			"%.0f" % record["mp"],
+			"%.1f" % record["damage"],
+			str(record["bullets"])
+		]:
+			var label = Label.new()
+			label.text = value
+
+			if key == "orbit":
+				label.modulate = Color.GOLD
+
+			table.add_child(label)
+
+	var details = Label.new()
+	details.text = (
+		"HP restored: %.1f\n"
+		+ "Enemies frozen: %d\n"
+		+ "Damage taken (normal): %.1f\n"
+		+ "Damage taken (recall): %.1f\n"
+		+ "1 blade active: %.1fs\n"
+		+ "2 blades active: %.1fs\n"
+		+ "3 blades active: %.1fs"
+	) % [
+		tracker.healing,
+		tracker.frozen_enemies,
+		tracker.normal_damage,
+		tracker.recall_damage,
+		tracker.orbit_seconds[1],
+		tracker.orbit_seconds[2],
+		tracker.orbit_seconds[3]
+	]
+
+	container.add_child(details)
+	container.add_child(HSeparator.new())
+
+	var review = Label.new()
+	review.text = "VOCABULARY REVIEW"
+	review.add_theme_font_size_override("font_size", 22)
+	container.add_child(review)

@@ -3,6 +3,7 @@ extends Area2D
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 600.0
 var damage: float = 25.0
+var stat_key: String = "fireball"
 var radius: float = 10.0
 var hit_radius: float = 20.0
 var penetrating: bool = false
@@ -43,7 +44,11 @@ func _physics_process(delta):
 			hit_enemies[enemy_id] = true
 
 			enemy.apply_knockback(direction, knockback)
+			var before: float = enemy.hp
 			enemy.take_damage(damage)
+			get_parent().player.combat_stats.hit(
+				stat_key, before - enemy.hp
+			)
 
 			if not penetrating:
 				queue_free()

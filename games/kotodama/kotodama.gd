@@ -11,46 +11,66 @@ var continue_timer: float = 2.0
 const BASE_MP: float = 10.0
 
 var vocabulary: Array[Dictionary] = [
-	{"word": "余裕", "reading": "よゆう"},
-	{"word": "違和感", "reading": "いわかん"},
-	{"word": "結局", "reading": "けっきょく"},
-	{"word": "事情", "reading": "じじょう"},
-	{"word": "覚悟", "reading": "かくご"},
-	{"word": "油断", "reading": "ゆだん"},
-	{"word": "勘違い", "reading": "かんちがい"},
-	{"word": "面倒", "reading": "めんどう"},
-	{"word": "偶然", "reading": "ぐうぜん"},
-	{"word": "矛盾", "reading": "むじゅん"},
-	{"word": "犠牲", "reading": "ぎせい"},
-	{"word": "厄介", "reading": "やっかい"},
-	{"word": "努力", "reading": "どりょく"},
-	{"word": "集中", "reading": "しゅうちゅう"},
-	{"word": "納得", "reading": "なっとく"},
-	{"word": "迷惑", "reading": "めいわく"},
-	{"word": "期待", "reading": "きたい"},
-	{"word": "後悔", "reading": "こうかい"},
-	{"word": "誤解", "reading": "ごかい"},
-	{"word": "工夫", "reading": "くふう"},
-	{"word": "扱う", "reading": "あつかう"},
-	{"word": "避ける", "reading": "さける"},
-	{"word": "隠す", "reading": "かくす"},
-	{"word": "奪う", "reading": "うばう"},
-	{"word": "疑問", "reading": "ぎもん"},
-	{"word": "倒す", "reading": "たおす"},
-	{"word": "守る", "reading": "まもる"},
-	{"word": "救う", "reading": "すくう"},
-	{"word": "頼る", "reading": "たよる"},
-	{"word": "許可", "reading": "きょか"},
-	{"word": "諦める", "reading": "あきらめる"},
-	{"word": "認識", "reading": "にんしき"},
-	{"word": "振り返る", "reading": "ふりかえる"},
-	{"word": "追いつく", "reading": "おいつく"},
-	{"word": "見逃す", "reading": "みのがす"},
-	{"word": "引き受ける", "reading": "ひきうける"},
-	{"word": "繰り返す", "reading": "くりかえす"},
-	{"word": "取り戻す", "reading": "とりもどす"},
-	{"word": "乗り越える", "reading": "のりこえる"},
-	{"word": "思い込む", "reading": "おもいこむ"}
+	{"word": "曖昧", "reading": "あいまい"},
+	{"word": "影響", "reading": "えいきょう"},
+	{"word": "印象", "reading": "いんしょう"},
+	{"word": "傾向", "reading": "けいこう"},
+	{"word": "環境", "reading": "かんきょう"},
+	{"word": "緊張", "reading": "きんちょう"},
+	{"word": "慎重", "reading": "しんちょう"},
+	{"word": "冷静", "reading": "れいせい"},
+	{"word": "素直", "reading": "すなお"},
+	{"word": "強引", "reading": "ごういん"},
+	{"word": "退屈", "reading": "たいくつ"},
+	{"word": "不満", "reading": "ふまん"},
+	{"word": "恐怖", "reading": "きょうふ"},
+	{"word": "衝撃", "reading": "しょうげき"},
+	{"word": "混乱", "reading": "こんらん"},
+	{"word": "判断", "reading": "はんだん"},
+	{"word": "決断", "reading": "けつだん"},
+	{"word": "選択", "reading": "せんたく"},
+	{"word": "責任", "reading": "せきにん"},
+	{"word": "信頼", "reading": "しんらい"},
+	{"word": "対策", "reading": "たいさく"},
+	{"word": "解決", "reading": "かいけつ"},
+	{"word": "維持", "reading": "いじ"},
+	{"word": "改善", "reading": "かいぜん"},
+	{"word": "確認", "reading": "かくにん"},
+	{"word": "拒否", "reading": "きょひ"},
+	{"word": "承認", "reading": "しょうにん"},
+	{"word": "挑戦", "reading": "ちょうせん"},
+	{"word": "達成", "reading": "たっせい"},
+	{"word": "失敗", "reading": "しっぱい"},
+	{"word": "耐える", "reading": "たえる"},
+	{"word": "焦る", "reading": "あせる"},
+	{"word": "悩む", "reading": "なやむ"},
+	{"word": "迷う", "reading": "まよう"},
+	{"word": "慌てる", "reading": "あわてる"},
+	{"word": "恐れる", "reading": "おそれる"},
+	{"word": "驚く", "reading": "おどろく"},
+	{"word": "疑う", "reading": "うたがう"},
+	{"word": "認める", "reading": "みとめる"},
+	{"word": "許す", "reading": "ゆるす"},
+	{"word": "支える", "reading": "ささえる"},
+	{"word": "備える", "reading": "そなえる"},
+	{"word": "防ぐ", "reading": "ふせぐ"},
+	{"word": "攻める", "reading": "せめる"},
+	{"word": "崩れる", "reading": "くずれる"},
+	{"word": "壊す", "reading": "こわす"},
+	{"word": "逃れる", "reading": "のがれる"},
+	{"word": "迫る", "reading": "せまる"},
+	{"word": "戻る", "reading": "もどる"},
+	{"word": "沈む", "reading": "しずむ"},
+	{"word": "浮かぶ", "reading": "うかぶ"},
+	{"word": "輝く", "reading": "かがやく"},
+	{"word": "響く", "reading": "ひびく"},
+	{"word": "導く", "reading": "みちびく"},
+	{"word": "見抜く", "reading": "みぬく"},
+	{"word": "立ち向かう", "reading": "たちむかう"},
+	{"word": "受け止める", "reading": "うけとめる"},
+	{"word": "切り替える", "reading": "きりかえる"},
+	{"word": "突き進む", "reading": "つきすすむ"},
+	{"word": "乗り切る", "reading": "のりきる"}
 ]
 
 var word_queue: Array[Dictionary] = []
@@ -174,7 +194,6 @@ func _input(event):
 			return
 
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			movement_locked = not movement_locked
 			player.cancel_auto_move()
 			player.velocity = Vector2.ZERO
 			get_viewport().set_input_as_handled()
@@ -204,7 +223,7 @@ func _input(event):
 			get_viewport().set_input_as_handled()
 			return
 
-		var keys = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
+		var keys = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
 		var slot: int = keys.find(event.physical_keycode)
 
 		if slot >= 0:
@@ -242,8 +261,13 @@ func _input(event):
 			return
 
 		if active and event.pressed:
+			if event.physical_keycode == KEY_SPACE:
+				if not event.echo:
+					finish(false)
+				get_viewport().set_input_as_handled()
+				return
+
 			if event.keycode == KEY_ESCAPE:
-				finish(false)
 				get_viewport().set_input_as_handled()
 				return
 
@@ -321,6 +345,10 @@ func _process(delta):
 
 	elapsed += delta
 
+	if current_word.is_empty():
+		timer_label.text = ""
+		return
+
 	if not get_parent().in_combat:
 		var remaining: float = maxf(0.0, 5.0 - elapsed)
 		timer_label.text = "%.1fs" % remaining
@@ -337,7 +365,7 @@ func _process(delta):
 
 
 func check_answer(value: String):
-	if not active or awaiting_continue:
+	if not active or awaiting_continue or current_word.is_empty():
 		return
 
 	var cleaned: String = ""
@@ -396,7 +424,7 @@ func record_recall(success: bool):
 	print(recall_results.back())
 
 func finish(success):
-	if not active or awaiting_continue:
+	if not active or awaiting_continue or current_word.is_empty():
 		return
 
 	var word: String = current_word["word"]
@@ -413,22 +441,27 @@ func finish(success):
 
 	if success:
 		reward_correct_answer()
-
-		if not word_queue.is_empty():
-			awaiting_continue = true
-			continue_timer = 2.0
-			question.text = "COMBO x%d!" % combo
-			timer_label.text = ""
-			answer.clear()
-			answer.placeholder_text = "Auto-continue | Space: Now | Esc: End"
-			return
-
 	else:
 		player.hp = maxf(0.0, player.hp - player.max_hp * 0.05)
+		combo = 0
 
-	finish_combo()
+	if player.hp <= 0:
+		finish_combo()
+		return
 
-	
+	if next_word():
+		elapsed = 0.0
+		awaiting_continue = false
+		answer.placeholder_text = "Enter reading..."
+		answer.grab_focus()
+	else:
+		current_word = {}
+		question.text = "QUEUE EXHAUSTED"
+		answer.clear()
+		answer.placeholder_text = "Recall ending soon..."
+		timer_label.text = ""
+
+
 func prepare_queue():
 	word_queue = vocabulary.duplicate(true)
 	word_queue.shuffle()

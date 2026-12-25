@@ -26,7 +26,12 @@ func _physics_process(delta):
 		12
 	)
 
-	if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+	var collision = get_world_2d().direct_space_state.intersect_ray(query)
+
+	if not collision.is_empty():
+		if collision["collider"].is_in_group("barriers"):
+			arena.player.combat_stats.block("barrier")
+			reflect_projectile(collision)
 		queue_free()
 		return
 
@@ -53,3 +58,29 @@ func _draw():
 	draw_circle(Vector2.ZERO, radius + 3.0, Color(1.0, 0.6, 0.1, 0.3))
 	draw_circle(Vector2.ZERO, radius, Color.GOLD)
 	draw_circle(Vector2.ZERO, radius * 0.5, Color.WHITE)
+
+
+const ReflectedBullet = preload("res://reflected_bullet.gd")
+
+
+func reflect_projectile(collision: Dictionary):
+	var normal: Vector2 = collision["normal"]
+	var reflected_direction: Vector2 = direction.bounce(normal).normalized()
+
+	var bullet = ReflectedBullet.new()
+
+	bullet.direction = reflected_direction
+	bullet.speed = speed
+	bullet.damage = damage
+	bullet.radius = radius
+	bullet.hit_radius = radius
+	bullet.lifetime = lifetime
+	bullet.knockback = 0.0
+	bullet.stat_key = "barrier"
+	bullet.penetrating = false
+
+	get_parent().add_child(bullet)
+
+	bullet.global_position = collision["position"] + (
+		normal * (radius + 2.0)
+	)

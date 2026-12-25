@@ -101,7 +101,7 @@ func create_hotbar():
 	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hotbar.add_theme_constant_override("separation", 5)
 
-	for i in range(6):
+	for i in range(7):
 		var slot = PanelContainer.new()
 		slot.custom_minimum_size = Vector2(85, 70)
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,7 +136,7 @@ func update_hotbar():
 		screen.y - hotbar.size.y - 20.0
 	)
 
-	for i in range(6):
+	for i in range(7):
 		var spell: String = player.spells.slots[i]
 		var label: Label = spell_labels[i]
 		var selected: bool = i == player.spells.quick_slot
@@ -148,7 +148,8 @@ func update_hotbar():
 			"barrier": Color(0.85, 0.65, 0.3),
 			"heal": Color(1.0, 0.45, 0.7),
 			"teleport": Color("#B084F5"),
-			"magic_shot": Color("#39C5BB")
+			"magic_shot": Color("#39C5BB"),
+			"auto_melee": Color.GOLD
 		}
 
 		var tint: Color = colors.get(spell, Color.GRAY)
@@ -169,6 +170,16 @@ func update_hotbar():
 		label.text = "%d\n%s\n%.0f MP" % [
 			i + 1, data["name"], data["cost"]
 		]
+
+		if spell == "auto_melee" and player.spells.auto_melee_active:
+			var count: int = player.spells.orbit_count
+			label.text = "%d\nOrbit Blade\n%d MP / 2s\nACTIVE x%d" % [
+				i + 1, count, count
+			]
+			label.modulate = Color.GOLD
+			style.border_color = Color.GOLD
+			style.set_border_width_all(2)
+			continue
 
 		if spell == "magic_shot" and player.spells.magic_shot_active:
 			label.text += "\nACTIVE"

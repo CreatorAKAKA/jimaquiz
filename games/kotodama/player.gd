@@ -36,6 +36,7 @@ var echo_timer: float = 0.0
 
 const SpellSystem = preload("res://spells.gd")
 var spells
+var combat_stats = preload("res://combat_stats.gd").new()
 
 func _ready():
 	position = Vector2(1600, 750)
@@ -74,7 +75,7 @@ func _physics_process(delta):
 
 	var direction: Vector2 = Vector2.ZERO
 	var recalling: bool = $"../Kotodama".active
-	var locked: bool = $"../Kotodama".movement_locked
+	var locked: bool = not recalling
 
 	cancel_auto_move()
 
@@ -114,7 +115,13 @@ func take_damage(amount: float):
 	if hit_cooldown > 0 or hp <= 0 or dash_time > 0.0:
 		return
 
+	var previous_hp: float = hp
 	hp = maxf(0.0, hp - amount * (1.0 - damage_reduction))
+
+	if $"../Kotodama".active:
+		combat_stats.recall_damage += previous_hp - hp
+	else:
+		combat_stats.normal_damage += previous_hp - hp
 	hit_cooldown = 1.0
 
 	print("HP: %.1f/%.1f" % [hp, max_hp])
@@ -215,10 +222,11 @@ func cast_fireball(charge: float = 0.0):
 		return
 
 	mp -= cost
+	combat_stats.use("fireball", cost)
 
 	var fireball = Fireball.new()
 	fireball.direction = aim
-	fireball.damage = roundf(lerpf(25.0, 200.0, charge))
+	fireball.damage = roundf(lerpf(25.0, 125.0, charge))
 	fireball.radius = lerpf(10.0, 40.0, charge)
 	fireball.hit_radius = fireball.radius + 10.0
 	fireball.penetrating = charge >= 0.99
@@ -238,6 +246,7 @@ func perform_melee():
 	if aim == Vector2.ZERO:
 		return
 
+	combat_stats.use("melee", 0.0)
 	slash_direction = aim
 	slash_effect = 0.16
 
@@ -265,7 +274,9 @@ func perform_melee():
 			continue
 
 		enemy.apply_knockback(aim, MELEE_KNOCKBACK)
+		var before: float = enemy.hp
 		enemy.take_damage(MELEE_DAMAGE)
+		combat_stats.hit("melee", before - enemy.hp)
 
 	# Destroy hostile projectiles within the slash sector.
 	for bullet in get_tree().get_nodes_in_group("enemy_bullets"):
@@ -281,6 +292,7 @@ func perform_melee():
 			if absf(aim.angle_to(offset)) > PI / 3.0:
 				continue
 
+		combat_stats.block("melee")
 		bullet.queue_free()
 
 	queue_redraw()
@@ -308,6 +320,7 @@ func start_dash():
 	dash_remaining = DASH_COOLDOWN
 	dash_time = DASH_DURATION
 
+	combat_stats.use("dash", 0.0 if free_dash else 1.0)
 	if not free_dash:
 		mp -= 1.0
 	dash_trail.clear()

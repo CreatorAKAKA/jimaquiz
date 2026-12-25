@@ -29,6 +29,11 @@ const SPELL_DATA = {
 		"cost": 1.0,
 		"cooldown": 0.0
 	},
+	"auto_melee": {
+		"name": "Orbit Blade",
+		"cost": 1.0,
+		"cooldown": 0.0
+	},
 	"teleport": {
 		"name": "Teleport",
 		"cost": 25.0,
@@ -37,7 +42,7 @@ const SPELL_DATA = {
 }
 
 var slots: Array[String] = [
-	"fireball", "freeze", "barrier", "heal", "teleport", "magic_shot"
+	"fireball", "freeze", "barrier", "heal", "teleport", "magic_shot", "auto_melee"
 ]
 
 var cooldowns: Dictionary = {}
@@ -54,6 +59,11 @@ var magic_shot_active: bool = false
 var magic_shot_key: int = 0
 var magic_shot_timer: float = 0.0
 
+var orbit_count: int = 0
+var auto_melee_active: bool = false
+var auto_melee_timer: float = 0.0
+const AUTO_MELEE_INTERVAL: float = 2.0
+
 const MAX_CHARGE_TIME: float = 0.8
 var teleport_pending: bool = false
 var barrier_pending: bool = false
@@ -66,6 +76,7 @@ const FREEZE_DURATION: float = 3.0
 
 func _process(delta):
 	update_magic_shot(delta)
+	update_auto_melee(delta)
 
 	# Passive MP recovery.
 	if player.hp > 0 and player.mp < 50.0:
@@ -104,6 +115,10 @@ func cast_slot(index: int):
 
 	var spell: String = slots[index]
 
+	if spell == "auto_melee":
+		toggle_auto_melee()
+		return
+
 	if not SPELL_DATA.has(spell):
 		return
 
@@ -122,6 +137,7 @@ func cast_slot(index: int):
 
 		"freeze":
 			player.mp -= data["cost"]
+			player.combat_stats.use("freeze", data["cost"])
 			cast_freeze()
 
 		"barrier":
@@ -133,7 +149,10 @@ func cast_slot(index: int):
 			if player.hp >= player.max_hp:
 				return
 			player.mp -= data["cost"]
-			player.hp = minf(player.max_hp, player.hp + 50.0)
+			player.combat_stats.use("heal", data["cost"])
+			var before: float = player.hp
+			player.hp = minf(player.max_hp, player.hp + 20.0)
+			player.combat_stats.healing += player.hp - before
 			print("HEAL! HP: ", player.hp)
 
 		"teleport":
@@ -159,9 +178,11 @@ func cast_freeze():
 	frost_effect = 0.5
 	queue_redraw()
 
+	player.combat_stats.frozen_enemies += frozen
 	print("FREEZE! Enemies frozen: ", frozen)
 
 func _draw():
+	draw_orbit_blade()
 	draw_charge_preview()
 	draw_target_preview()
 	if frost_effect <= 0.0:
@@ -241,6 +262,7 @@ func execute_teleport():
 	player.velocity = Vector2.ZERO
 	player.global_position = target
 	player.mp -= 25.0
+	player.combat_stats.use("teleport", 25.0)
 
 	print("TELEPORT!")
 
@@ -259,6 +281,7 @@ func execute_barrier():
 
 	if cast_barrier():
 		player.mp -= 15.0
+		player.combat_stats.use("barrier", 15.0)
 		cancel_targeting()
 
 func teleport_target() -> Vector2:
@@ -490,8 +513,10 @@ func fire_magic_shot():
 		return
 
 	player.mp -= 1.0
+	player.combat_stats.use("magic_shot", 1.0)
 
 	var shot = MagicShot.new()
+	shot.stat_key = "magic_shot"
 	shot.direction = aim
 	shot.speed = 1200.0
 	shot.damage = 7.5
@@ -501,3 +526,158 @@ func fire_magic_shot():
 
 	player.get_parent().add_child(shot)
 	shot.global_position = player.global_position
+
+
+const ORBIT_RADIUS: float = 65.0
+const ORBIT_HIT_RADIUS: float = 12.0
+
+var orbit_angle: float = 0.0
+var orbit_hits: Dictionary = {}
+
+
+func toggle_auto_melee():
+	var next_count: int = (orbit_count + 1) % 4
+
+	if next_count > orbit_count:
+		if player.hp <= 0 or player.mp < 1.0:
+			return
+
+		player.mp -= 1.0
+		player.combat_stats.use("orbit", 1.0)
+
+		if orbit_count == 0 and auto_melee_timer <= 0.0:
+			auto_melee_timer = AUTO_MELEE_INTERVAL
+			orbit_hits.clear()
+
+	orbit_count = next_count
+	auto_melee_active = orbit_count > 0
+	queue_redraw()
+
+
+func update_auto_melee(delta: float):
+	auto_melee_timer = maxf(
+		0.0, auto_melee_timer - delta
+	)
+
+	if not auto_melee_active:
+		return
+
+	if player.hp <= 0:
+		orbit_count = 0
+		auto_melee_active = false
+		queue_redraw()
+		return
+
+	if auto_melee_timer <= 0.0:
+		orbit_count = mini(orbit_count, int(player.mp))
+
+		if orbit_count <= 0:
+			auto_melee_active = false
+			queue_redraw()
+			return
+
+		player.mp -= float(orbit_count)
+		player.combat_stats.use(
+			"orbit", float(orbit_count), orbit_count
+		)
+		auto_melee_timer = AUTO_MELEE_INTERVAL
+		orbit_hits.clear()
+
+	player.combat_stats.orbit_seconds[orbit_count] += delta / Engine.time_scale
+
+	var old_angle: float = orbit_angle
+	orbit_angle += TAU * delta / AUTO_MELEE_INTERVAL
+
+	var steps: int = maxi(
+		1, ceili((orbit_angle - old_angle) * ORBIT_RADIUS / 6.0)
+	)
+
+	for blade in range(orbit_count):
+		var offset: float = TAU * blade / orbit_count
+
+		for i in range(1, steps + 1):
+			var angle: float = lerpf(
+				old_angle, orbit_angle, float(i) / steps
+			)
+			check_orbit_collision(angle + offset, blade)
+
+	orbit_angle = fposmod(orbit_angle, TAU)
+	queue_redraw()
+
+
+func check_orbit_collision(angle: float, blade: int):
+	var center: Vector2 = player.global_position + (
+		Vector2.from_angle(angle) * ORBIT_RADIUS
+	)
+
+	for bullet in get_tree().get_nodes_in_group("enemy_bullets"):
+		if bullet.is_queued_for_deletion():
+			continue
+
+		if center.distance_to(bullet.global_position) <= ORBIT_HIT_RADIUS + bullet.radius:
+			player.combat_stats.block("orbit")
+			bullet.queue_free()
+
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.hp <= 0 or not enemy.encounter_active:
+			continue
+
+		var id: String = "%d:%d" % [enemy.get_instance_id(), blade]
+
+		if orbit_hits.has(id):
+			continue
+
+		if center.distance_to(enemy.global_position) > ORBIT_HIT_RADIUS + enemy.body_size / 2.0:
+			continue
+
+		var query = PhysicsRayQueryParameters2D.create(
+			player.global_position, enemy.global_position, 8
+		)
+
+		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			continue
+
+		orbit_hits[id] = true
+		var before: float = enemy.hp
+		enemy.take_damage(15.0)
+		player.combat_stats.hit("orbit", before - enemy.hp)
+
+
+func draw_orbit_blade():
+	if not auto_melee_active:
+		return
+
+	for blade in range(orbit_count):
+		var angle: float = orbit_angle + TAU * blade / orbit_count
+		draw_single_orbit(angle)
+
+
+func draw_single_orbit(angle: float):
+	var center: Vector2 = Vector2.from_angle(angle) * ORBIT_RADIUS
+
+	for i in range(16):
+		var trail_angle: float = angle - i * 0.055
+		var pos: Vector2 = Vector2.from_angle(trail_angle) * ORBIT_RADIUS
+		var strength: float = 1.0 - float(i) / 16.0
+
+		draw_circle(
+			pos, 8.0 * strength,
+			Color(1.0, 0.75, 0.15, strength * 0.25)
+		)
+
+	draw_circle(center, 19.0, Color(1.0, 0.8, 0.1, 0.08))
+	draw_circle(center, 15.0, Color(1.0, 0.8, 0.1, 0.18))
+	draw_circle(center, 12.0, Color.GOLD)
+	draw_circle(center, 7.0, Color.LIGHT_YELLOW)
+	draw_circle(center, 3.0, Color.WHITE)
+
+
+func stop_toggle_spells():
+	stop_magic_shot(magic_shot_key)
+
+	orbit_count = 0
+	auto_melee_active = false
+	auto_melee_timer = 0.0
+	orbit_hits.clear()
+
+	queue_redraw()
