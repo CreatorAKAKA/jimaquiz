@@ -15,7 +15,13 @@ var damage_reduction: float = 0.0
 var hit_cooldown: float = 0.0
 
 const MELEE_DAMAGE: float = 15.0
-const MELEE_RANGE: float = 65.0
+const MELEE_RANGE: float = 75.0
+const MELEE_HALF_ANGLE: float = PI * 5.0 / 12.0
+const MELEE_COOLDOWN: float = 0.15
+var melee_cooldown: float = 0.0
+var recall_melee_timer: float = 0.0
+const RECALL_MELEE_INTERVAL: float = 1.0
+
 const MELEE_KNOCKBACK: float = 35.0
 
 const DASH_COOLDOWN: float = 0.0
@@ -27,6 +33,7 @@ var dash_time: float = 0.0
 var dash_direction: Vector2 = Vector2.ZERO
 
 var slash_effect: float = 0.0
+var slash_side: float = -1.0
 var slash_direction: Vector2 = Vector2.RIGHT
 var dash_trail: Array[Vector2] = []
 
@@ -56,6 +63,18 @@ func _physics_process(delta):
 	update_temporal_echoes(delta / Engine.time_scale)
 	dash_remaining = maxf(0.0, dash_remaining - delta)
 	slash_effect = maxf(0.0, slash_effect - delta)
+	melee_cooldown = maxf(0.0, melee_cooldown - delta)
+
+	if $"../Kotodama".active and hp > 0:
+		recall_melee_timer += delta / Engine.time_scale
+
+		if recall_melee_timer >= RECALL_MELEE_INTERVAL:
+			if melee_cooldown <= 0.0:
+				perform_melee()
+				recall_melee_timer = 0.0
+	else:
+		recall_melee_timer = 0.0
+
 
 	var dash_pressed = Input.is_physical_key_pressed(KEY_SHIFT)
 
@@ -150,47 +169,7 @@ func _draw():
 		)
 
 	if slash_effect > 0.0:
-		var angle: float = slash_direction.angle()
-		var opacity: float = slash_effect / 0.16
-		var radius: float = MELEE_RANGE
-
-		var sector = PackedVector2Array()
-		sector.append(Vector2.ZERO)
-
-		for i in range(33):
-			var theta: float = lerpf(
-				angle - PI / 3.0,
-				angle + PI / 3.0,
-				float(i) / 32.0
-			)
-			sector.append(Vector2.from_angle(theta) * radius)
-
-		draw_colored_polygon(
-			sector,
-			Color(1.0, 0.85, 0.4, opacity * 0.35)
-		)
-
-		draw_arc(
-			Vector2.ZERO,
-			radius,
-			angle - PI / 3.0,
-			angle + PI / 3.0,
-			32,
-			Color(1.0, 0.85, 0.4, opacity),
-			8.0,
-			true
-		)
-
-		draw_arc(
-			Vector2.ZERO,
-			radius - 5.0,
-			angle - PI / 3.0,
-			angle + PI / 3.0,
-			32,
-			Color(1.0, 1.0, 0.9, opacity),
-			3.0,
-			true
-		)
+		draw_melee_slash()
 
 	draw_rect(Rect2(-10, -10, 20, 20), Color.CYAN)
 	
@@ -236,7 +215,7 @@ func cast_fireball(charge: float = 0.0):
 
 
 func perform_melee():
-	if hp <= 0:
+	if hp <= 0 or melee_cooldown > 0.0:
 		return
 
 	var aim: Vector2 = global_position.direction_to(
@@ -246,9 +225,11 @@ func perform_melee():
 	if aim == Vector2.ZERO:
 		return
 
+	melee_cooldown = MELEE_COOLDOWN
 	combat_stats.use("melee", 0.0)
 	slash_direction = aim
-	slash_effect = 0.16
+	slash_effect = 0.15
+	slash_side *= -1.0
 
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.hp <= 0 or not enemy.encounter_active:
@@ -260,7 +241,7 @@ func perform_melee():
 			continue
 
 		if offset.length() > 0.0:
-			if absf(aim.angle_to(offset)) > PI / 3.0:
+			if absf(aim.angle_to(offset)) > MELEE_HALF_ANGLE:
 				continue
 
 		# Prevent attacks through permanent walls and locked doors.
@@ -278,22 +259,28 @@ func perform_melee():
 		enemy.take_damage(MELEE_DAMAGE)
 		combat_stats.hit("melee", before - enemy.hp)
 
-	# Destroy hostile projectiles within the slash sector.
+	# Reflect hostile projectiles within the slash sector.
 	for bullet in get_tree().get_nodes_in_group("enemy_bullets"):
 		if bullet.is_queued_for_deletion():
 			continue
 
 		var offset: Vector2 = bullet.global_position - global_position
 
-		if offset.length() > MELEE_RANGE + 6.0:
+		if offset.length() > MELEE_RANGE + bullet.radius:
 			continue
 
 		if offset.length() > 0.0:
-			if absf(aim.angle_to(offset)) > PI / 3.0:
+			if absf(aim.angle_to(offset)) > MELEE_HALF_ANGLE:
 				continue
 
+		var query = PhysicsRayQueryParameters2D.create(
+			global_position, bullet.global_position, 8
+		)
+		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			continue
+
 		combat_stats.block("melee")
-		bullet.queue_free()
+		bullet.parry(aim)
 
 	queue_redraw()
 
@@ -368,3 +355,48 @@ func update_temporal_echoes(delta: float):
 		echo_timer = 0.0
 
 	queue_redraw()
+
+
+func draw_melee_slash():
+	var progress: float = clampf(
+		1.0 - slash_effect / 0.15, 0.0, 1.0
+	)
+	var eased: float = smoothstep(0.0, 1.0, progress)
+	var opacity: float = pow(1.0 - progress, 0.5)
+
+	var angle: float = slash_direction.angle()
+	angle += lerpf(-MELEE_HALF_ANGLE, MELEE_HALF_ANGLE, eased) * slash_side
+
+	var sweep: float = 1.65
+	var points = PackedVector2Array()
+
+	for i in range(33):
+		var t: float = float(i) / 32.0
+		var theta: float = angle - t * sweep * slash_side
+		var outer: float = MELEE_RANGE - 12.0 * t
+		points.append(Vector2.from_angle(theta) * outer)
+
+	for i in range(32, -1, -1):
+		var t: float = float(i) / 32.0
+		var theta: float = angle - t * sweep * slash_side
+		var outer: float = MELEE_RANGE - 12.0 * t
+		var thickness: float = 30.0 * sin(PI * t)
+		points.append(
+			Vector2.from_angle(theta) * (outer - thickness)
+		)
+
+	draw_colored_polygon(
+		points,
+		Color(0.85, 0.95, 1.0, opacity * 0.95)
+	)
+
+	draw_arc(
+		Vector2.ZERO,
+		MELEE_RANGE - 2.0,
+		angle - 0.35,
+		angle + 0.35,
+		16,
+		Color(1.0, 1.0, 1.0, opacity),
+		5.0,
+		true
+	)

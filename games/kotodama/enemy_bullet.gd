@@ -84,3 +84,23 @@ func reflect_projectile(collision: Dictionary):
 	bullet.global_position = collision["position"] + (
 		normal * (radius + 2.0)
 	)
+
+
+func parry(aim: Vector2):
+	if is_queued_for_deletion():
+		return
+
+	var bullet = ReflectedBullet.new()
+	bullet.direction = aim.normalized()
+	bullet.speed = speed
+	bullet.damage = damage
+	bullet.radius = radius
+	bullet.hit_radius = radius
+	bullet.lifetime = lifetime
+	bullet.knockback = 0.0
+	bullet.stat_key = "melee"
+	bullet.penetrating = false
+
+	get_parent().add_child(bullet)
+	bullet.global_position = global_position
+	queue_free()
