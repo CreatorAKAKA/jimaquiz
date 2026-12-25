@@ -1,0 +1,558 @@
+[gd_scene format=3 uid="uid://c2w8jgm33vchf"]
+
+[ext_resource type="Script" uid="uid://ilhvpgdd83xb" path="res://player.gd" id="1_ubfh8"]
+[ext_resource type="Script" uid="uid://dbaxuy0jrawed" path="res://enemy.gd" id="2_444vf"]
+[ext_resource type="Script" uid="uid://bi2ydoubgkmfn" path="res://hud.gd" id="3_27ga2"]
+[ext_resource type="Script" uid="uid://dqris1g747ctn" path="res://kotodama.gd" id="4_h0wof"]
+
+[ext_resource type="Script" path="res://arena.gd" id="5_arena"]
+[ext_resource type="Script" path="res://boss.gd" id="6_boss"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_444vf"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_27ga2"]
+size = Vector2(50, 50)
+
+[node name="Arena" type="Node2D" unique_id=1681461238]
+script = ExtResource("5_arena")
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=1265909541]
+script = ExtResource("1_ubfh8")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1021356494]
+shape = SubResource("RectangleShape2D_444vf")
+
+[node name="Grunt1" type="CharacterBody2D" parent="."]
+position = Vector2(1050, 1050)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 100.0
+speed = 100.0
+body_size = 20.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.15, 0.15, 1)
+enemy_type = "grunt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grunt1"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Grunt2" type="CharacterBody2D" parent="."]
+position = Vector2(1500, 1350)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 100.0
+speed = 100.0
+body_size = 20.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.15, 0.15, 1)
+enemy_type = "grunt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grunt2"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Grunt3" type="CharacterBody2D" parent="."]
+position = Vector2(2100, 1800)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 100.0
+speed = 100.0
+body_size = 20.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.15, 0.15, 1)
+enemy_type = "grunt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grunt3"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Runner1" type="CharacterBody2D" parent="."]
+position = Vector2(1500, 1050)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 75.0
+speed = 180.0
+body_size = 16.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.6, 0.1, 1)
+enemy_type = "runner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Runner1"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Runner2" type="CharacterBody2D" parent="."]
+position = Vector2(1650, 1725)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 75.0
+speed = 180.0
+body_size = 16.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.6, 0.1, 1)
+enemy_type = "runner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Runner2"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Runner3" type="CharacterBody2D" parent="."]
+position = Vector2(1250, 1800)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 75.0
+speed = 180.0
+body_size = 16.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.6, 0.1, 1)
+enemy_type = "runner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Runner3"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Tank1" type="CharacterBody2D" parent="."]
+position = Vector2(1350, 1500)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 500.0
+speed = 55.0
+body_size = 45.0
+contact_damage = 25.0
+knockback_resistance = 0.5
+body_color = Color(0.65, 0.3, 0.9, 1)
+enemy_type = "tank"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tank1"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Shooter1" type="CharacterBody2D" parent="."]
+position = Vector2(2050, 1100)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 60.0
+speed = 80.0
+body_size = 22.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(0.9, 0.78, 0.15, 1)
+enemy_type = "shooter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Shooter1"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Shooter2" type="CharacterBody2D" parent="."]
+position = Vector2(1100, 1600)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 60.0
+speed = 80.0
+body_size = 22.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(0.9, 0.78, 0.15, 1)
+enemy_type = "shooter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Shooter2"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Charger1" type="CharacterBody2D" parent="."]
+position = Vector2(1750, 1150)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 150.0
+speed = 70.0
+body_size = 28.0
+contact_damage = 20.0
+knockback_resistance = 0.2
+body_color = Color(0.2, 0.85, 0.35, 1)
+enemy_type = "charger"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Charger1"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Summoner1" type="CharacterBody2D" parent="."]
+position = Vector2(2100, 1500)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 200.0
+speed = 45.0
+body_size = 32.0
+contact_damage = 5.0
+knockback_resistance = 0.1
+body_color = Color(0.25, 0.5, 0.95, 1)
+enemy_type = "summoner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Summoner1"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Splitter1" type="CharacterBody2D" parent="."]
+position = Vector2(1750, 1500)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 120.0
+speed = 90.0
+body_size = 30.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(0.95, 0.4, 0.7, 1)
+enemy_type = "splitter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Splitter1"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Grunt4" type="CharacterBody2D" parent="."]
+position = Vector2(2700, 1050)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 100.0
+speed = 100.0
+body_size = 20.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.15, 0.15, 1)
+enemy_type = "grunt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grunt4"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Grunt5" type="CharacterBody2D" parent="."]
+position = Vector2(3000, 1350)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 100.0
+speed = 100.0
+body_size = 20.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.15, 0.15, 1)
+enemy_type = "grunt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grunt5"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Grunt6" type="CharacterBody2D" parent="."]
+position = Vector2(2700, 1800)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 100.0
+speed = 100.0
+body_size = 20.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.15, 0.15, 1)
+enemy_type = "grunt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grunt6"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Grunt7" type="CharacterBody2D" parent="."]
+position = Vector2(3350, 1850)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 100.0
+speed = 100.0
+body_size = 20.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.15, 0.15, 1)
+enemy_type = "grunt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grunt7"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Runner4" type="CharacterBody2D" parent="."]
+position = Vector2(2650, 1200)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 75.0
+speed = 180.0
+body_size = 16.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.6, 0.1, 1)
+enemy_type = "runner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Runner4"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Runner5" type="CharacterBody2D" parent="."]
+position = Vector2(3350, 1500)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 75.0
+speed = 180.0
+body_size = 16.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.6, 0.1, 1)
+enemy_type = "runner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Runner5"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Runner6" type="CharacterBody2D" parent="."]
+position = Vector2(2900, 1700)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 75.0
+speed = 180.0
+body_size = 16.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.6, 0.1, 1)
+enemy_type = "runner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Runner6"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Runner7" type="CharacterBody2D" parent="."]
+position = Vector2(3150, 1850)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 75.0
+speed = 180.0
+body_size = 16.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(1, 0.6, 0.1, 1)
+enemy_type = "runner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Runner7"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Tank2" type="CharacterBody2D" parent="."]
+position = Vector2(2850, 1450)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 500.0
+speed = 55.0
+body_size = 45.0
+contact_damage = 25.0
+knockback_resistance = 0.5
+body_color = Color(0.65, 0.3, 0.9, 1)
+enemy_type = "tank"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tank2"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Tank3" type="CharacterBody2D" parent="."]
+position = Vector2(3200, 1000)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 500.0
+speed = 55.0
+body_size = 45.0
+contact_damage = 25.0
+knockback_resistance = 0.5
+body_color = Color(0.65, 0.3, 0.9, 1)
+enemy_type = "tank"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tank3"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Shooter3" type="CharacterBody2D" parent="."]
+position = Vector2(3000, 1050)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 60.0
+speed = 80.0
+body_size = 22.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(0.9, 0.78, 0.15, 1)
+enemy_type = "shooter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Shooter3"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Shooter4" type="CharacterBody2D" parent="."]
+position = Vector2(3300, 1350)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 60.0
+speed = 80.0
+body_size = 22.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(0.9, 0.78, 0.15, 1)
+enemy_type = "shooter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Shooter4"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Shooter5" type="CharacterBody2D" parent="."]
+position = Vector2(3000, 1800)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 60.0
+speed = 80.0
+body_size = 22.0
+contact_damage = 5.0
+knockback_resistance = 0.0
+body_color = Color(0.9, 0.78, 0.15, 1)
+enemy_type = "shooter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Shooter5"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Charger2" type="CharacterBody2D" parent="."]
+position = Vector2(2950, 1200)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 150.0
+speed = 70.0
+body_size = 28.0
+contact_damage = 20.0
+knockback_resistance = 0.2
+body_color = Color(0.2, 0.85, 0.35, 1)
+enemy_type = "charger"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Charger2"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Charger3" type="CharacterBody2D" parent="."]
+position = Vector2(2700, 1600)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 150.0
+speed = 70.0
+body_size = 28.0
+contact_damage = 20.0
+knockback_resistance = 0.2
+body_color = Color(0.2, 0.85, 0.35, 1)
+enemy_type = "charger"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Charger3"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Charger4" type="CharacterBody2D" parent="."]
+position = Vector2(3300, 1600)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 150.0
+speed = 70.0
+body_size = 28.0
+contact_damage = 20.0
+knockback_resistance = 0.2
+body_color = Color(0.2, 0.85, 0.35, 1)
+enemy_type = "charger"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Charger4"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Summoner2" type="CharacterBody2D" parent="."]
+position = Vector2(3300, 1050)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 200.0
+speed = 45.0
+body_size = 32.0
+contact_damage = 5.0
+knockback_resistance = 0.1
+body_color = Color(0.25, 0.5, 0.95, 1)
+enemy_type = "summoner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Summoner2"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Summoner3" type="CharacterBody2D" parent="."]
+position = Vector2(2850, 1850)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 200.0
+speed = 45.0
+body_size = 32.0
+contact_damage = 5.0
+knockback_resistance = 0.1
+body_color = Color(0.25, 0.5, 0.95, 1)
+enemy_type = "summoner"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Summoner3"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Splitter2" type="CharacterBody2D" parent="."]
+position = Vector2(3200, 1200)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 120.0
+speed = 90.0
+body_size = 30.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(0.95, 0.4, 0.7, 1)
+enemy_type = "splitter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Splitter2"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="Splitter3" type="CharacterBody2D" parent="."]
+position = Vector2(3050, 1550)
+collision_layer = 2
+collision_mask = 6
+script = ExtResource("2_444vf")
+max_hp = 120.0
+speed = 90.0
+body_size = 30.0
+contact_damage = 10.0
+knockback_resistance = 0.0
+body_color = Color(0.95, 0.4, 0.7, 1)
+enemy_type = "splitter"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Splitter3"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+
+[node name="Guardian" type="CharacterBody2D" parent="."]
+position = Vector2(1600, 100)
+collision_layer = 2
+collision_mask = 14
+script = ExtResource("6_boss")
+max_hp = 3000.0
+speed = 115.0
+body_size = 80.0
+contact_damage = 25.0
+knockback_resistance = 1.0
+body_color = Color(0.58, 0.25, 0.85, 1)
+enemy_type = "boss"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Guardian"]
+shape = SubResource("RectangleShape2D_27ga2")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=163498114]
+script = ExtResource("3_27ga2")
+
+[node name="Kotodama" type="CanvasLayer" parent="." unique_id=1743561538]
+script = ExtResource("4_h0wof")

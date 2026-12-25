@@ -1,0 +1,357 @@
+extends CharacterBody2D
+
+@export var speed: float = 250.0
+
+var auto_moving: bool = false
+var move_target: Vector2 = Vector2.ZERO
+
+var max_hp: float = 200.0
+var max_mp: float = 1000.0
+
+var hp: float = 200.0
+var mp: float = 0.0
+
+var damage_reduction: float = 0.0
+var hit_cooldown: float = 0.0
+
+const MELEE_DAMAGE: float = 15.0
+const MELEE_RANGE: float = 65.0
+const MELEE_KNOCKBACK: float = 35.0
+
+const DASH_COOLDOWN: float = 0.0
+const DASH_DURATION: float = 0.15
+const DASH_SPEED: float = 1000.0
+
+var dash_remaining: float = 0.0
+var dash_time: float = 0.0
+var dash_direction: Vector2 = Vector2.ZERO
+
+var slash_effect: float = 0.0
+var slash_direction: Vector2 = Vector2.RIGHT
+var dash_trail: Array[Vector2] = []
+
+var dash_key_held: bool = false
+var temporal_echoes: Array[Dictionary] = []
+var echo_timer: float = 0.0
+
+const SpellSystem = preload("res://spells.gd")
+var spells
+
+func _ready():
+	position = Vector2(1600, 750)
+	collision_mask = 8
+
+	var camera = Camera2D.new()
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 8.0
+	add_child(camera)
+	camera.make_current()
+	spells = SpellSystem.new()
+	add_child(spells)
+	spells.player = self
+
+func _physics_process(delta):
+
+	update_temporal_echoes(delta / Engine.time_scale)
+	dash_remaining = maxf(0.0, dash_remaining - delta)
+	slash_effect = maxf(0.0, slash_effect - delta)
+
+	var dash_pressed = Input.is_physical_key_pressed(KEY_SHIFT)
+
+	if hp > 0 and dash_pressed and not dash_key_held:
+		start_dash()
+
+	dash_key_held = dash_pressed
+
+	if dash_time > 0.0:
+		update_dash(delta)
+		return
+
+	dash_trail.clear()
+	queue_redraw()
+
+	hit_cooldown = maxf(0.0, hit_cooldown - delta)
+
+	var direction: Vector2 = Vector2.ZERO
+	var recalling: bool = $"../Kotodama".active
+	var locked: bool = $"../Kotodama".movement_locked
+
+	cancel_auto_move()
+
+	if not locked:
+		var offset: Vector2 = get_global_mouse_position() - global_position
+
+		if offset.length() > 25.0:
+			direction = offset.normalized()
+
+	else:
+		var typing: bool = $"../Kotodama".active
+
+		if Input.is_physical_key_pressed(KEY_UP):
+			direction.y -= 1
+		if Input.is_physical_key_pressed(KEY_DOWN):
+			direction.y += 1
+		if Input.is_physical_key_pressed(KEY_LEFT):
+			direction.x -= 1
+		if Input.is_physical_key_pressed(KEY_RIGHT):
+			direction.x += 1
+
+		if not typing:
+			if Input.is_physical_key_pressed(KEY_W):
+				direction.y -= 1
+			if Input.is_physical_key_pressed(KEY_S):
+				direction.y += 1
+			if Input.is_physical_key_pressed(KEY_A):
+				direction.x -= 1
+			if Input.is_physical_key_pressed(KEY_D):
+				direction.x += 1
+
+	velocity = direction.normalized() * speed
+	move_and_slide()
+
+
+func take_damage(amount: float):
+	if hit_cooldown > 0 or hp <= 0 or dash_time > 0.0:
+		return
+
+	hp = maxf(0.0, hp - amount * (1.0 - damage_reduction))
+	hit_cooldown = 1.0
+
+	print("HP: %.1f/%.1f" % [hp, max_hp])
+
+	if hp <= 0:
+		print("GAME OVER")
+
+func _draw():
+
+	for echo in temporal_echoes:
+		var pos: Vector2 = to_local(echo["position"])
+		var opacity: float = echo["life"] / 0.6
+
+		draw_rect(
+			Rect2(pos - Vector2(10, 10), Vector2(20, 20)),
+			Color(0.0, 0.9, 1.0, opacity * 0.4)
+		)
+
+	for i in range(dash_trail.size()):
+		var local: Vector2 = to_local(dash_trail[i])
+		var opacity: float = float(i + 1) / 18.0
+
+		draw_rect(
+			Rect2(local - Vector2(10, 10), Vector2(20, 20)),
+			Color(0.3, 0.9, 1.0, opacity)
+		)
+
+	if slash_effect > 0.0:
+		var angle: float = slash_direction.angle()
+		var opacity: float = slash_effect / 0.16
+		var radius: float = MELEE_RANGE
+
+		var sector = PackedVector2Array()
+		sector.append(Vector2.ZERO)
+
+		for i in range(33):
+			var theta: float = lerpf(
+				angle - PI / 3.0,
+				angle + PI / 3.0,
+				float(i) / 32.0
+			)
+			sector.append(Vector2.from_angle(theta) * radius)
+
+		draw_colored_polygon(
+			sector,
+			Color(1.0, 0.85, 0.4, opacity * 0.35)
+		)
+
+		draw_arc(
+			Vector2.ZERO,
+			radius,
+			angle - PI / 3.0,
+			angle + PI / 3.0,
+			32,
+			Color(1.0, 0.85, 0.4, opacity),
+			8.0,
+			true
+		)
+
+		draw_arc(
+			Vector2.ZERO,
+			radius - 5.0,
+			angle - PI / 3.0,
+			angle + PI / 3.0,
+			32,
+			Color(1.0, 1.0, 0.9, opacity),
+			3.0,
+			true
+		)
+
+	draw_rect(Rect2(-10, -10, 20, 20), Color.CYAN)
+	
+	
+	
+func set_move_target(target: Vector2):
+	move_target = target
+	auto_moving = true
+
+func cancel_auto_move():
+	auto_moving = false	
+	
+
+
+const Fireball = preload("res://fireball.gd")
+
+func cast_fireball(charge: float = 0.0):
+	charge = clampf(charge, 0.0, 1.0)
+	var cost: float = roundf(lerpf(5.0, 25.0, charge))
+
+	if mp < cost or hp <= 0:
+		return
+
+	var aim = global_position.direction_to(
+		get_global_mouse_position()
+	)
+
+	if aim == Vector2.ZERO:
+		return
+
+	mp -= cost
+
+	var fireball = Fireball.new()
+	fireball.direction = aim
+	fireball.damage = roundf(lerpf(25.0, 200.0, charge))
+	fireball.radius = lerpf(10.0, 40.0, charge)
+	fireball.hit_radius = fireball.radius + 10.0
+	fireball.penetrating = charge >= 0.99
+	fireball.knockback = lerpf(20.0, 150.0, charge)
+	get_parent().add_child(fireball)
+	fireball.global_position = global_position
+
+
+func perform_melee():
+	if hp <= 0:
+		return
+
+	var aim: Vector2 = global_position.direction_to(
+		get_global_mouse_position()
+	)
+
+	if aim == Vector2.ZERO:
+		return
+
+	slash_direction = aim
+	slash_effect = 0.16
+
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.hp <= 0 or not enemy.encounter_active:
+			continue
+
+		var offset: Vector2 = enemy.global_position - global_position
+
+		if offset.length() > MELEE_RANGE + enemy.body_size / 2.0:
+			continue
+
+		if offset.length() > 0.0:
+			if absf(aim.angle_to(offset)) > PI / 3.0:
+				continue
+
+		# Prevent attacks through permanent walls and locked doors.
+		var query = PhysicsRayQueryParameters2D.create(
+			global_position,
+			enemy.global_position,
+			8
+		)
+
+		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			continue
+
+		enemy.apply_knockback(aim, MELEE_KNOCKBACK)
+		enemy.take_damage(MELEE_DAMAGE)
+
+	# Destroy hostile projectiles within the slash sector.
+	for bullet in get_tree().get_nodes_in_group("enemy_bullets"):
+		if bullet.is_queued_for_deletion():
+			continue
+
+		var offset: Vector2 = bullet.global_position - global_position
+
+		if offset.length() > MELEE_RANGE + 6.0:
+			continue
+
+		if offset.length() > 0.0:
+			if absf(aim.angle_to(offset)) > PI / 3.0:
+				continue
+
+		bullet.queue_free()
+
+	queue_redraw()
+
+
+func start_dash():
+	var free_dash: bool = get_viewport().gui_get_focus_owner() is LineEdit
+
+	if not free_dash and mp < 1.0:
+		return
+
+	if hp <= 0:
+		return
+
+	var direction: Vector2 = global_position.direction_to(
+		get_global_mouse_position()
+	)
+
+	if direction == Vector2.ZERO:
+		return
+
+	cancel_auto_move()
+
+	dash_direction = direction.normalized()
+	dash_remaining = DASH_COOLDOWN
+	dash_time = DASH_DURATION
+
+	if not free_dash:
+		mp -= 1.0
+	dash_trail.clear()
+
+
+func update_dash(delta: float):
+	dash_trail.append(global_position)
+
+	if dash_trail.size() > 7:
+		dash_trail.pop_front()
+
+	var step: float = minf(delta, dash_time)
+
+	var collision = move_and_collide(
+		dash_direction * DASH_SPEED * step
+	)
+
+	dash_time = maxf(0.0, dash_time - step)
+
+	if collision:
+		dash_time = 0.0
+
+	velocity = Vector2.ZERO
+	queue_redraw()
+
+
+func update_temporal_echoes(delta: float):
+	for i in range(temporal_echoes.size() - 1, -1, -1):
+		temporal_echoes[i]["life"] -= delta
+
+		if temporal_echoes[i]["life"] <= 0.0:
+			temporal_echoes.remove_at(i)
+
+	if Engine.time_scale < 1.0 and hp > 0:
+		echo_timer -= delta
+
+		if echo_timer <= 0.0 and velocity.length() > 1.0:
+			temporal_echoes.append({
+				"position": global_position,
+				"life": 0.6
+			})
+
+			echo_timer = 0.075
+	else:
+		echo_timer = 0.0
+
+	queue_redraw()
