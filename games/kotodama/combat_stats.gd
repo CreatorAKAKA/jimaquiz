@@ -9,7 +9,9 @@ const NAMES = {
 	"magic_shot": "Magic Shot",
 	"orbit": "Orbit Blade",
 	"melee": "Manual Melee",
-	"dash": "Dash"
+	"dash": "Dash",
+	"emergency": "Emergency Reflection",
+	"recall_pulse": "Recall Pulse"
 }
 
 var records: Dictionary = {}

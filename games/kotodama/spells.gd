@@ -67,7 +67,7 @@ const AUTO_MELEE_INTERVAL: float = 2.0
 const MAX_CHARGE_TIME: float = 0.8
 var teleport_pending: bool = false
 var barrier_pending: bool = false
-const BARRIER_RANGE: float = 200.0
+const BARRIER_RANGE: float = 90.0
 const Barrier = preload("res://barrier.gd")
 
 const FREEZE_RADIUS: float = 200.0
@@ -288,7 +288,7 @@ func teleport_target() -> Vector2:
 	return player.get_global_mouse_position()
 
 func barrier_target() -> Vector2:
-	return get_local_mouse_position().limit_length(BARRIER_RANGE)
+	return get_local_mouse_position().normalized() * BARRIER_RANGE
 
 func draw_target_preview():
 	if barrier_pending:
@@ -536,6 +536,9 @@ var orbit_hits: Dictionary = {}
 
 
 func toggle_auto_melee():
+	if player.emergency_invincibility > 0.0:
+		return
+
 	var next_count: int = (orbit_count + 1) % 4
 
 	if next_count > orbit_count:
@@ -555,6 +558,10 @@ func toggle_auto_melee():
 
 
 func update_auto_melee(delta: float):
+	if player.emergency_invincibility > 0.0:
+		queue_redraw()
+		return
+
 	auto_melee_timer = maxf(
 		0.0, auto_melee_timer - delta
 	)
@@ -644,6 +651,9 @@ func check_orbit_collision(angle: float, blade: int):
 
 
 func draw_orbit_blade():
+	if player.emergency_invincibility > 0.0:
+		return
+
 	if not auto_melee_active:
 		return
 

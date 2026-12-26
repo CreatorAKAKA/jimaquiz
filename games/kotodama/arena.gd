@@ -22,10 +22,24 @@ var boss_label: Label
 var boss_bar: ProgressBar
 
 const USE_MIRROR_BOSS: bool = true
+const USE_KALEIDOSCOPE_BOSS: bool = true
+
 const MirrorBoss = preload("res://mirror_boss.gd")
+const KaleidoscopeBoss = preload("res://kaleidoscope_boss.gd")
 
 func _enter_tree():
-	if USE_MIRROR_BOSS:
+	if USE_KALEIDOSCOPE_BOSS:
+		var guardian = get_node("Guardian")
+		guardian.set_script(KaleidoscopeBoss)
+		guardian.max_hp = 10000.0
+		guardian.speed = 85.0
+		guardian.body_size = 80.0
+		guardian.contact_damage = 25.0
+		guardian.knockback_resistance = 1.0
+		guardian.body_color = Color("#C49AFF")
+		guardian.enemy_type = "boss"
+
+	elif USE_MIRROR_BOSS:
 		var guardian = get_node("Guardian")
 		guardian.set_script(MirrorBoss)
 		guardian.max_hp = 3500.0
@@ -364,7 +378,7 @@ func update_boss_hud():
 	)
 
 	boss_label.text = ("%s — PHASE %d | %.0f / %.0f") % [
-		"鏡魔" if USE_MIRROR_BOSS else "門番",
+		"万華鏡" if USE_KALEIDOSCOPE_BOSS else ("鏡魔" if USE_MIRROR_BOSS else "門番"),
 		guardian.boss_phase,
 		guardian.hp,
 		guardian.max_hp

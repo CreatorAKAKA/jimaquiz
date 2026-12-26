@@ -19,8 +19,6 @@ const MELEE_RANGE: float = 75.0
 const MELEE_HALF_ANGLE: float = PI * 5.0 / 12.0
 const MELEE_COOLDOWN: float = 0.15
 var melee_cooldown: float = 0.0
-var recall_melee_timer: float = 0.0
-const RECALL_MELEE_INTERVAL: float = 1.0
 
 const MELEE_KNOCKBACK: float = 35.0
 
@@ -35,7 +33,8 @@ var dash_direction: Vector2 = Vector2.ZERO
 var slash_effect: float = 0.0
 var slash_side: float = -1.0
 var slash_direction: Vector2 = Vector2.RIGHT
-var dash_trail: Array[Vector2] = []
+var facing_angle: float = 0.0
+var dash_trail: Array[Dictionary] = []
 
 var dash_key_held: bool = false
 var temporal_echoes: Array[Dictionary] = []
@@ -58,23 +57,47 @@ func _ready():
 	add_child(spells)
 	spells.player = self
 
+var emergency_invincibility: float = 0.0
+var recall_ready_pulse: float = 0.0
+
+
+const RECALL_PULSE_RADIUS: float = 100.0
+const RECALL_PULSE_DURATION: float = 0.2
+
+var recall_pulse_remaining: float = 0.0
+
+
 func _physics_process(delta):
+	if recall_pulse_remaining > 0.0:
+		recall_pulse_remaining = maxf(
+			0.0,
+			recall_pulse_remaining - delta / Engine.time_scale
+		)
+		queue_redraw()
+
+	if recall_ready_pulse > 0.0:
+		recall_ready_pulse = maxf(
+			0.0, recall_ready_pulse - delta / Engine.time_scale
+		)
+		queue_redraw()
+
+	if emergency_invincibility > 0.0:
+		emergency_invincibility = maxf(
+			0.0,
+			emergency_invincibility - delta / Engine.time_scale
+		)
+		queue_redraw()
+
+	var aim_offset: Vector2 = get_combat_aim()
+
+	if aim_offset.length_squared() > 0.01:
+		facing_angle = aim_offset.angle()
+
 
 	update_temporal_echoes(delta / Engine.time_scale)
 	dash_remaining = maxf(0.0, dash_remaining - delta)
 	slash_effect = maxf(0.0, slash_effect - delta)
 	melee_cooldown = maxf(0.0, melee_cooldown - delta)
-
-	if $"../Kotodama".active and hp > 0:
-		recall_melee_timer += delta / Engine.time_scale
-
-		if recall_melee_timer >= RECALL_MELEE_INTERVAL:
-			if melee_cooldown <= 0.0:
-				perform_melee()
-				recall_melee_timer = 0.0
-	else:
-		recall_melee_timer = 0.0
-
 
 	var dash_pressed = Input.is_physical_key_pressed(KEY_SHIFT)
 
@@ -99,10 +122,10 @@ func _physics_process(delta):
 	cancel_auto_move()
 
 	if not locked:
-		var offset: Vector2 = get_global_mouse_position() - global_position
+		var tactical_map = $"../Kotodama".get_node_or_null("TacticalMap")
 
-		if offset.length() > 25.0:
-			direction = offset.normalized()
+		if is_instance_valid(tactical_map):
+			direction = tactical_map.get_movement_direction(delta)
 
 	else:
 		var typing: bool = $"../Kotodama".active
@@ -131,6 +154,9 @@ func _physics_process(delta):
 
 
 func take_damage(amount: float):
+	if emergency_invincibility > 0.0:
+		return
+
 	if hit_cooldown > 0 or hp <= 0 or dash_time > 0.0:
 		return
 
@@ -149,29 +175,90 @@ func take_damage(amount: float):
 		print("GAME OVER")
 
 func _draw():
+	if recall_pulse_remaining > 0.0:
+		var progress: float = 1.0 - (
+			recall_pulse_remaining / RECALL_PULSE_DURATION
+		)
+
+		var bubble_radius: float = lerpf(
+			20.0, RECALL_PULSE_RADIUS, sqrt(progress)
+		)
+
+		var opacity: float = 1.0 - progress
+
+		draw_circle(
+			Vector2.ZERO,
+			bubble_radius,
+			Color(0.2, 0.85, 1.0, opacity * 0.12)
+		)
+
+		draw_arc(
+			Vector2.ZERO,
+			bubble_radius,
+			0.0,
+			TAU,
+			64,
+			Color(0.4, 0.95, 1.0, opacity * 0.9),
+			3.0,
+			true
+		)
+
+	if recall_ready_pulse > 0.0:
+		var progress: float = 1.0 - recall_ready_pulse / 0.8
+
+		for i in range(2):
+			draw_arc(
+				Vector2.ZERO,
+				25.0 + progress * 100.0 + i * 12.0,
+				0.0,
+				TAU,
+				64,
+				Color(0.2, 1.0, 0.85, 1.0 - progress),
+				3.0,
+				true
+			)
+
 
 	for echo in temporal_echoes:
 		var pos: Vector2 = to_local(echo["position"])
 		var opacity: float = echo["life"] / 0.6
 
-		draw_rect(
-			Rect2(pos - Vector2(10, 10), Vector2(20, 20)),
+		draw_player_triangle(
+			pos,
+			echo["angle"],
 			Color(0.0, 0.9, 1.0, opacity * 0.4)
 		)
 
 	for i in range(dash_trail.size()):
-		var local: Vector2 = to_local(dash_trail[i])
+		var local: Vector2 = to_local(dash_trail[i]["position"])
 		var opacity: float = float(i + 1) / 18.0
 
-		draw_rect(
-			Rect2(local - Vector2(10, 10), Vector2(20, 20)),
+		draw_player_triangle(
+			local,
+			dash_trail[i]["angle"],
 			Color(0.3, 0.9, 1.0, opacity)
 		)
 
-	if slash_effect > 0.0:
+	if slash_effect > 0.0 and emergency_invincibility <= 0.0:
 		draw_melee_slash()
 
-	draw_rect(Rect2(-10, -10, 20, 20), Color.CYAN)
+	draw_player_triangle(
+		Vector2.ZERO,
+		facing_angle,
+		Color("#F16B7C") if emergency_invincibility > 0.0 else Color.CYAN
+	)
+
+	if emergency_invincibility > 0.0:
+		draw_arc(
+			Vector2.ZERO,
+			23.0,
+			0.0,
+			TAU,
+			48,
+			Color("#F16B7C"),
+			2.0,
+			true
+		)
 	
 	
 	
@@ -215,12 +302,13 @@ func cast_fireball(charge: float = 0.0):
 
 
 func perform_melee():
+	if emergency_invincibility > 0.0:
+		return
+
 	if hp <= 0 or melee_cooldown > 0.0:
 		return
 
-	var aim: Vector2 = global_position.direction_to(
-		get_global_mouse_position()
-	)
+	var aim: Vector2 = get_combat_aim().normalized()
 
 	if aim == Vector2.ZERO:
 		return
@@ -294,9 +382,31 @@ func start_dash():
 	if hp <= 0:
 		return
 
-	var direction: Vector2 = global_position.direction_to(
-		get_global_mouse_position()
-	)
+	var direction: Vector2 = Vector2.ZERO
+
+	if $"../Kotodama".active:
+		var tactical_map = $"../Kotodama".get_node_or_null("TacticalMap")
+
+		if not is_instance_valid(tactical_map):
+			return
+
+		direction = tactical_map.get_movement_direction(0.0)
+
+	else:
+		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+			direction.y -= 1.0
+
+		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+			direction.y += 1.0
+
+		if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+			direction.x -= 1.0
+
+		if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+			direction.x += 1.0
+
+		if direction == Vector2.ZERO:
+			direction = global_position.direction_to(get_global_mouse_position())
 
 	if direction == Vector2.ZERO:
 		return
@@ -308,18 +418,34 @@ func start_dash():
 	dash_time = DASH_DURATION
 
 	combat_stats.use("dash", 0.0 if free_dash else 1.0)
+
 	if not free_dash:
 		mp -= 1.0
+
 	dash_trail.clear()
 
 
 func update_dash(delta: float):
-	dash_trail.append(global_position)
+	dash_trail.append({
+		"position": global_position,
+		"angle": facing_angle
+	})
 
 	if dash_trail.size() > 7:
 		dash_trail.pop_front()
 
 	var step: float = minf(delta, dash_time)
+
+	if $"../Kotodama".active:
+		var tactical_map = $"../Kotodama".get_node_or_null("TacticalMap")
+
+		if is_instance_valid(tactical_map):
+			if not tactical_map.route.is_empty():
+				update_route_dash(step)
+				dash_time = maxf(0.0, dash_time - step)
+				velocity = Vector2.ZERO
+				queue_redraw()
+				return
 
 	var collision = move_and_collide(
 		dash_direction * DASH_SPEED * step
@@ -347,6 +473,7 @@ func update_temporal_echoes(delta: float):
 		if echo_timer <= 0.0 and velocity.length() > 1.0:
 			temporal_echoes.append({
 				"position": global_position,
+				"angle": facing_angle,
 				"life": 0.6
 			})
 
@@ -400,3 +527,117 @@ func draw_melee_slash():
 		5.0,
 		true
 	)
+
+
+func draw_player_triangle(
+	center: Vector2,
+	angle: float,
+	tint: Color
+):
+	var points = PackedVector2Array([
+		center + Vector2(14, 0).rotated(angle),
+		center + Vector2(-8, -10).rotated(angle),
+		center + Vector2(-8, 10).rotated(angle)
+	])
+
+	draw_colored_polygon(points, tint)
+
+
+func update_route_dash(step: float):
+	var tactical_map = $"../Kotodama".get_node_or_null("TacticalMap")
+
+	if not is_instance_valid(tactical_map):
+		dash_time = 0.0
+		return
+
+
+	var remaining: float = DASH_SPEED * step
+
+	while remaining > 0.01 and not tactical_map.route.is_empty():
+		var target: Vector2 = tactical_map.route[0]
+		var offset: Vector2 = target - global_position
+		var distance: float = offset.length()
+
+		if distance <= 0.5:
+			tactical_map.route.remove_at(0)
+			continue
+
+		var travel: float = minf(remaining, distance)
+		dash_direction = offset.normalized()
+
+		var collision = move_and_collide(dash_direction * travel)
+
+		if collision:
+			dash_time = 0.0
+			return
+
+		remaining -= travel
+
+		if travel >= distance - 0.01:
+			tactical_map.route.remove_at(0)
+
+	if tactical_map.route.is_empty():
+		dash_time = 0.0
+
+
+func get_combat_aim() -> Vector2:
+	if $"../Kotodama".active:
+		var nearest_enemy = null
+		var nearest_distance: float = INF
+
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy.hp <= 0 or not enemy.encounter_active:
+				continue
+
+			if enemy.is_queued_for_deletion():
+				continue
+
+			var offset: Vector2 = enemy.global_position - global_position
+
+			if enemy.enemy_type == "boss":
+				return offset
+
+			var distance: float = offset.length_squared()
+
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_enemy = enemy
+
+		if is_instance_valid(nearest_enemy):
+			return nearest_enemy.global_position - global_position
+
+	return get_global_mouse_position() - global_position
+
+
+func trigger_recall_pulse():
+	if hp <= 0:
+		return
+
+	recall_pulse_remaining = RECALL_PULSE_DURATION
+	queue_redraw()
+
+	if not get_parent().in_combat:
+		return
+
+	for bullet in get_tree().get_nodes_in_group("enemy_bullets"):
+		if bullet.is_queued_for_deletion():
+			continue
+
+		if global_position.distance_to(bullet.global_position) > RECALL_PULSE_RADIUS + bullet.radius:
+			continue
+
+		var query = PhysicsRayQueryParameters2D.create(
+			global_position,
+			bullet.global_position,
+			8
+		)
+
+		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			continue
+
+		bullet.emergency_reflect(
+			bullet.global_position,
+			"recall_pulse"
+		)
+
+		bullet.queue_free()

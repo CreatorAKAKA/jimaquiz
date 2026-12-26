@@ -2,16 +2,23 @@ extends "res://fireball.gd"
 
 
 func _draw():
+	var tint: Color = Color("#50FFB0")
+
+	if stat_key == "emergency":
+		tint = Color("#F16B7C")
+	elif stat_key == "recall_pulse":
+		tint = Color("#39DFFF")
+
 	draw_circle(
 		Vector2.ZERO,
 		radius + 4.0,
-		Color(0.2, 1.0, 0.65, 0.25)
+		Color(tint.r, tint.g, tint.b, 0.35)
 	)
 
 	draw_circle(
 		Vector2.ZERO,
 		radius,
-		Color("#50FFB0")
+		tint
 	)
 
 	draw_circle(
